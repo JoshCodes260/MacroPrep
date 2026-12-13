@@ -1,0 +1,78 @@
+# macOS metadata
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100/
+.Trashes/
+.fseventsd/
+
+# Node dependencies and caches
+node_modules/
+.npm/
+.cache/
+*.tsbuildinfo
+
+# Local environment files (keep shareable templates)
+.env
+.env.*
+!.env.example
+!.env.*.example
+!.env.sample
+!.env.template
+
+# Logs and temporary files
+logs/
+*.log
+*.log.*
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+/tmp/
+/temp/
+
+# Generated web builds and test output
+/dist/
+/build/
+/coverage/
+/test-results/
+/playwright-report/
+
+# Capacitor iOS sync output (keep the root config and web source)
+/ios/App/App/public/
+/ios/App/App/capacitor.config.json
+/ios/App/App/config.xml
+/ios/capacitor-cordova-ios-plugins/
+
+# Xcode local state, build products and downloaded dependencies
+# Keep shared schemes, project/workspace files, native sources and lockfiles.
+xcuserdata/
+*.xcuserstate
+DerivedData/
+/ios/build/
+/ios/App/build/
+/ios/App/Pods/
+.build/
+*.xcarchive/
+*.dSYM/
+*.dSYM.zip
+*.ipa
+
+# Local signing material
+*.p12
+*.pfx
+*.mobileprovision
+*.provisionprofile
+
+# Capacitor Android sync output and local Gradle builds
+/android/app/src/main/assets/public/
+/android/app/src/main/assets/capacitor.config.json
+/android/app/src/main/assets/capacitor.plugins.json
+/android/capacitor-cordova-android-plugins/
+/android/local.properties
+/android/.gradle/
+/android/**/build/
+*.jks
+*.keystore
