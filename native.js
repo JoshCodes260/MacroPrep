@@ -4,23 +4,40 @@
 async function nativeStorage(preferences, local, warn) {
     const cache = new Map();
     const writes = new Map();
-    for (const name of ["saved", "custom", "checked", "settings", "library", "session", "prep", "cart", "tutorial"]) {
+    const names = ["saved", "custom", "checked", "settings", "library", "session", "prep", "cart", "tutorial"];
+    const journal = "macroprep.restore";
+    let restoring = false;
+
+    // An interrupted multi-key restore must finish rolling back before any reads.
+    async function rollback(previous) {
+        for (const name of names) {
+            if (!Object.hasOwn(previous,name)) continue;
+            const key="macroprep."+name;
+            if (previous[name]===null) await preferences.remove({key});
+            else await preferences.set({key,value:previous[name]});
+        }
+        await preferences.remove({key:journal});
+    }
+    const interrupted = await preferences.get({key:journal});
+    if (interrupted.value!=null) await rollback(JSON.parse(interrupted.value));
+
+    for (const name of names) {
         const key = "macroprep." + name;
         const {value} = await preferences.get({key});
         const pending = local.getItem(key + ".pending");
-        let restored = pending ?? value ?? local.getItem(key);
-        if (pending!==null) {
-            try { JSON.parse(pending); }
-            catch {
-                if (value===null) throw Error("Unreadable pending save for "+name);
-                JSON.parse(value);
-                local.setItem(key+".damaged",pending);
-                restored=value;
-                warn("Recovered "+name+" from the last successful native save.");
+        let restored = null;
+        for (const candidate of [pending,value,local.getItem(key)]) {
+            if (candidate==null) continue;
+            try {
+                JSON.parse(candidate);
+                restored=candidate;
+                break;
+            } catch {
+                local.setItem(key+".damaged",candidate);
+                warn("Unreadable "+name+" data. A recovery copy was kept on this device.");
             }
         }
-        if (restored === null) continue;
-        JSON.parse(restored);
+        if (restored===null) continue;
         cache.set(key, restored);
         if (restored !== value) await preferences.set({key, value: restored});
         local.removeItem(key + ".pending");
@@ -31,15 +48,28 @@ async function nativeStorage(preferences, local, warn) {
             for(const key of writes.keys()) if(local.getItem(key+".pending")!==null) throw Error("Write pending");
         },
         getItem(key) { return cache.get(key) ?? null; },
-        removeItem(key) {
-            // Serialize removal after any outstanding import write to this key.
-            cache.delete(key);
-            const previous=writes.get(key) || Promise.resolve();
-            writes.set(key,previous.then(()=>preferences.remove({key})).then(()=>{
-                local.removeItem(key+".pending");
-            }));
+        async restore(data, keys) {
+            if (restoring) throw Error("A restore is already in progress.");
+            restoring=true;
+            try {
+                await this.flush();
+                const previous=Object.fromEntries(keys.map(name=>[name,this.getItem("macroprep."+name)]));
+                await preferences.set({key:journal,value:JSON.stringify(previous)});
+                try {
+                    for (const name of keys)
+                        await preferences.set({key:"macroprep."+name,value:JSON.stringify(data[name])});
+                    await preferences.remove({key:journal});
+                } catch {
+                    await rollback(previous);
+                    throw Error("Restore failed. Previous data recovered.");
+                }
+                for (const name of keys) cache.set("macroprep."+name,JSON.stringify(data[name]));
+            } finally {
+                restoring=false;
+            }
         },
         setItem(key, value) {
+            if (restoring) throw Error("Restore in progress.");
             // Keep a recovery copy until the native write completes, in order per key.
             const pending = key + ".pending";
             local.setItem(pending, value);

@@ -59,6 +59,9 @@ async function run(html, width, theme) {
         check(control.labels?.length || control.getAttribute("aria-label"), "Unlabeled " + control.id);
     }
     check(all("nav button").length === 4, "Tab count");
+    check(!get("#tutorial").hidden,"New-user onboarding");
+    get("#begin").click();
+    check(get("#tutorial").hidden && memory.get("macroprep.tutorial")==="true","Tutorial dismissed");
     page("shopping");
     check(get("#goPlanner"), "Shopping empty state");
     page("saved");
@@ -246,6 +249,7 @@ async function run(html, width, theme) {
     for(const task of all("[data-task]")) task.click();
     get("#nextPrep").click();
     check(get("#prep").textContent.includes("Prep complete"),"Completion");
+    check(Object.values(JSON.parse(memory.get("macroprep.session")).current.actual).includes(1000),"Completed prep persisted");
     get("#nextPrep").click();
     page("saved");
     get("#savedQuery").value="Test bowl";
@@ -295,11 +299,70 @@ async function run(html, width, theme) {
     check(app.backupData().session.current.inputs.targets.calories===900,"Changed nutritional target");
     await load();
     check(get("#advancedMeals").value==="3" && get("#goal-calories").value==="900","Adjusted draft restored");
+    page("planner");
+    get("#goalsMode").click();
+    get("#protein").value="fdc173627";
+    get("#carbs").value="whiteRice";
+    get("#proteinGoal").value="";
+    get("#generate").click();
+    const snapshot=()=>frame.contentWindow.backupData().session.current;
+    const totals=JSON.stringify(snapshot().totals);
+    get("#actual-fdc173627").value="712";
+    get("#actualApply").click();
+    check(snapshot().actual.fdc173627===712,"Measured thigh batch");
+    const method=get("#results [data-method=fdc173627]");
+    method.value="Bake";
+    method.dispatchEvent(new Event("change"));
+    const thigh=snapshot().items.find(i=>i.key==="fdc173627");
+    check(thigh.method==="Bake" && Math.abs(thigh.cooked-thigh.raw*.69)<1e-7,"Baked thigh factor");
+    check(!snapshot().actual.fdc173627 && JSON.stringify(snapshot().totals)===totals,"Method clears stale weight only");
+    const stable=snapshot().id;
+    check(get("#tutorial").hidden,"Onboarding preference persisted");
+    const original=frame.contentWindow.backupData();
+    check(frame.contentWindow.validBackup(original),"Measured and edited backup valid");
+    get("#calories").value="5";
+    get("#proteinGoal").value="490";
+    get("#generate").click();
+    check(snapshot().id===stable && get("#message").textContent.includes("unchanged"),"Failed generation kept meal");
+    get("#calories").value="800";
+    get("#proteinGoal").value="";
+    for(let i=0;i<6;i++) get("#generate").click();
+    for(let i=0;i<3;i++) get("#savePlan").click();
+    const last=snapshot().id;
+    const savedCount=()=>JSON.parse(memory.get("macroprep.saved")).filter(p=>p.id===last).length;
+    check(savedCount()===1,"Rapid save duplicate");
+    page("saved");
+    get("#savedQuery").value="";
+    get("#savedQuery").dispatchEvent(new Event("input"));
+    get('[data-delete="'+last+'"]').click();
+    page("planner");get("#savePlan").click();page("saved");
+    check(get("#undo").hidden && savedCount()===1,"Resaving invalidated old undo");
+    for(const tab of ["shopping","saved","settings","planner","shopping","planner"]) page(tab);
+    get("#filters").open=true;
+    get("#ingredientSearch").value="";
+    for(const mode of ["recent","frequent"]){
+        get("#foodMode").value=mode;
+        get("#foodMode").dispatchEvent(new Event("change"));
+        check(all("[data-star]").length>0,mode+" ingredient matches");
+    }
+    memory.set("macroprep.library",'{"favorites":null,"recent":4,"counts":null}');
+    const state=JSON.parse(memory.get("macroprep.session"));
+    state.advancedDraft={mode:"advanced",rows:[null]};
+    memory.set("macroprep.session",JSON.stringify(state));
+    memory.set("macroprep.cart",JSON.stringify({[last]:{whiteRice:{owned:"invalid"}}}));
+    await load();
+    check(snapshot().id===last && savedCount()===1,"Partial corruption isolated");
+    page("shopping");
+    check(!/NaN|Infinity/.test(get("#groceryList").textContent),"Invalid edit ignored");
     frame.remove();
 }
 
 (async () => {
-    const html = await (await fetch("../index.html")).text();
+    // Resolve assets before srcdoc preloading, including in the packaged test path.
+    const url=new URL("../index.html",location.href);
+    const source=await (await fetch(url)).text();
+    const html=source.replace(/(src|href)="([^"#]+)"/g,(_,attr,path)=>
+        attr+'="'+new URL(path,url).href+'"');
     for (const theme of ["dark","light"]) {
         for (const width of [320,375,390,430,768,1280]) {
             result.textContent = theme + " " + width;

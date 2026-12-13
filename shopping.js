@@ -35,7 +35,7 @@ function shoppingSummary(plans, prices, edits={}) {
         item.short=Math.max(0,required-item.needed);
         if (!item.needed) continue;
         const price = prices[item.key];
-        if (Number.isFinite(price) && price >= 0) {
+        if (validPrice(price)) {
             cost += item.needed / LB * price;
             priced++;
         } else missing++;
@@ -76,11 +76,28 @@ async function exportList(text, share, api) {
     return "manual";
 }
 
+function readCart() {
+    const cart=read("cart",{});
+    if (!isRecord(cart)) return {};
+    for (const [scope,edits] of Object.entries(cart)) {
+        if (!isRecord(edits)) { delete cart[scope]; continue; }
+        for (const [key,edit] of Object.entries(edits))
+            if (!validEdit(edit)) delete edits[key];
+    }
+    return cart;
+}
+
+function validEdit(edit) {
+    return isRecord(edit) && Object.entries(edit).every(([key,value])=>
+        ["base","owned","buy"].includes(key) && Number.isFinite(value) && value>=0 &&
+        (key==="base" || value<=20000000));
+}
+
 function renderShopping() {
     const plans = combinedIds.length ? saved.filter(p => combinedIds.includes(p.id)) :
         current ? [current] : [];
     const scope = plans.map(p => p.id).sort().join(":");
-    const cart=read("cart",{});
+    const cart=readCart();
     const summary = shoppingSummary(plans, settings.prices,cart[scope]);
     const {title, items, meals, total, priced, cost, missing} = summary;
     items.sort((a,b)=>department(a.key).localeCompare(department(b.key)));

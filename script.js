@@ -35,17 +35,23 @@ function write(key, value) {
 
 // Validate stored data before displaying it. Older plans may lack form inputs.
 const isRecord = value => value !== null && typeof value === "object" && !Array.isArray(value);
-const isKey = value => typeof value === "string" && /^[a-zA-Z0-9_-]+$/.test(value);
+const isKey = value => typeof value === "string" && /^[a-zA-Z0-9_-]+$/.test(value) &&
+    value!=="prototype" && !Object.hasOwn(Object.prototype,value);
+const validPrice = value => Number.isFinite(value) && value>=0 && value<=Number.MAX_SAFE_INTEGER/100;
 const positive = value => Number.isFinite(value) && value > 0;
 
 function validPlan(plan) {
-    return isRecord(plan) && isKey(plan.id) && typeof plan.name === "string" &&
+    return isRecord(plan) && (plan.inputs==null || (isRecord(plan.inputs) &&
+        (plan.inputs.mode==="advanced" ? safeInputs(plan.inputs) : !plan.inputs.targets))) &&
+        isKey(plan.id) && typeof plan.name === "string" &&
         Number.isInteger(plan.meals) && plan.meals >= 1 && plan.meals <= 100 &&
         isRecord(plan.actual) && Object.values(plan.actual).every(positive) &&
         ["calories", "protein", "carbs", "fat"].every(key =>
             Number.isFinite(plan.totals?.[key]) && plan.totals[key] >= 0) &&
         Array.isArray(plan.items) && plan.items.length > 0 &&
-        plan.items.every(item => isKey(item?.key) && positive(item.raw) &&
+        plan.items.every(item => isKey(item?.key) && positive(item.raw) && Number.isFinite(item.raw*plan.meals) &&
+            (item.food?.weightBasis==null || typeof item.food.weightBasis==="string") &&
+            (item.method==null || typeof item.method==="string") &&
             (positive(item.cooked) || (item.cooked === null && item.food?.cookingYield === null)) && typeof item.food?.name === "string" &&
             typeof item.food.instructions === "string") &&
         (plan.leftover === null || (Number.isFinite(plan.leftover) && plan.leftover >= 0));
@@ -65,7 +71,7 @@ let settings = {
 };
 if (isRecord(preferences.prices)) {
     for (const [key, price] of Object.entries(preferences.prices)) {
-        if (Number.isFinite(price) && price >= 0) settings.prices[key] = price;
+        if (isKey(key) && validPrice(price)) settings.prices[key] = price;
     }
 }
 
@@ -315,8 +321,8 @@ function calculatePlan(input) {
 
     // Validate calculated portions
     if (
-        !Number.isFinite(pg) ||
-        !Number.isFinite(cg) ||
+        !Number.isFinite(pg) || pg>Number.MAX_SAFE_INTEGER/100 ||
+        !Number.isFinite(cg) || cg>Number.MAX_SAFE_INTEGER/100 ||
         pg < -0.0000001 ||
         cg < -0.0000001
     ) {
@@ -395,6 +401,7 @@ function calculatePlan(input) {
                 cooked: cookingYield === null ? null : item.raw * cookingYield,
                 food: { name, calories, protein, carbs, fat, cookingYield, instructions,
                     weightBasis: item.food.weightBasis,
+                    measureAfterCooking: item.food.yieldEstimate?.measureAfterCooking,
                     yieldEvidence: item.food.yieldEstimate?.evidence,
                     custom: !!item.food.custom, fdcId: item.food.nutritionSource?.fdcId }
             };
@@ -412,6 +419,9 @@ function calculatePlan(input) {
         );
     }
 
+    if (items.some(i=>i.cooked!==null && !positive(i.cooked*meals)) ||
+        Object.values(totals).some(value=>!Number.isFinite(value*meals)))
+        throw Error("Check the serving size and nutrition on your ingredient labels.");
     return {
         id: id(),
         name: items.filter(item => item.key === protein || item.key === carbs)
@@ -511,7 +521,7 @@ function macroCards(totals) {
 function portionText(item, plan) {
     const actual = plan.actual[item.key];
     if (positive(actual)) return fmt(actual / plan.meals) + " g measured";
-    if (item.cooked === null) return "Weigh batch";
+    if (item.cooked === null || item.food.measureAfterCooking) return "Weigh batch";
     if (item.food.yieldEvidence === "assumption") return fmt(item.raw) + " g as entered";
     const suffix = item.food.yieldEvidence === "unverified" ? " est. (unverified)" : " est.";
     return fmt(item.cooked) + " g" + suffix;
@@ -519,7 +529,7 @@ function portionText(item, plan) {
 
 function renderPlan() {
     if (!current) return;
-    rememberPlan();
+    if (!restoringSession) rememberPlan();
     const p = current;
     $("results").innerHTML = `
         <div class="panel">
@@ -543,7 +553,7 @@ function renderPlan() {
                     </span>
                     <strong>${portionText(item, p)}${item.method?"<br><small>"+esc(item.method)+"</small>":""}</strong>
                 </div>`).join("")}
-            ${p.items.some(i => i.cooked === null && !p.actual[i.key]) ?
+            ${p.items.some(i => (i.cooked === null || i.food.measureAfterCooking) && !p.actual[i.key]) ?
                 '<p class="muted">No verified yield for items marked “Weigh batch”. Enter finished weights below or divide each batch equally.</p>' : ""}
 
             ${p.leftover !== null ? `
@@ -563,7 +573,7 @@ function renderPlan() {
 
             <p class="muted">
                 Nutrition uses the listed input weights. Cooked portions are estimates unless measured.
-                Drained fat and discarded juices may change nutrition. Refrigerate within 2 hours (1 hour above 90°F).
+                Water changes weight only. Discarded fat and juices can change nutrition. Count only oil eaten. Refrigerate within 2 hours (1 hour above 90°F).
             </p>
 
             <details>
@@ -588,7 +598,7 @@ function renderPlan() {
                         type="number"
                         min="0.01"
                         step="any"
-                        placeholder="${item.cooked === null ? "Batch grams" : fmt(item.cooked * p.meals, 0)}"
+                        placeholder="${item.cooked === null || item.food.measureAfterCooking ? "Batch grams" : fmt(item.cooked * p.meals, 0)}"
                         value="${esc(p.actual[item.key] ?? "")}"
                     >
 
@@ -730,6 +740,7 @@ function renderPlan() {
 
         if (write("saved", next)) {
             saved = next;
+            if (removed?.id===copy.id) removed=null;
             rememberPlan();
 
             $("savePlan").textContent = "Saved";
@@ -927,6 +938,7 @@ function renderPrices() {
             <input
                 id="price-${esc(key)}"
                 data-price="${esc(key)}"
+                max="${Math.floor(Number.MAX_SAFE_INTEGER/100)}"
                 type="number"
                 min="0"
                 step="0.01"
@@ -967,7 +979,7 @@ function saveSettings() {
 
         if (
             !input.checkValidity() ||
-            !Number.isFinite(Number(input.value))
+            !validPrice(Number(input.value))
         ) {
 
             alert("Enter valid nonnegative prices.");

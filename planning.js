@@ -2,16 +2,22 @@
 
 // Multipliers apply to edible input grams. Separate from all USDA nutrients.
 // Pork rib chop proxies: USDA Cooking Yields for Meat and Poultry,
-// NDB 10050, 10049 and 10177. Other method factors are planning assumptions.
+// NDB 10050, 10049 and 10177. Prefer the cut-specific references in foods.json.
+// Remaining fallback values are planning estimates, including air frying.
 function methods(key, food) {
     if (food.custom || !food.weightBasis?.startsWith("raw")) return {};
     if (key === "fdc168302") return {Grill:.85, Braise:.76, "Pan fry":.77};
     if (/ground|\beggs?\b/i.test(food.name)) return {};
+    const reference = foodFor(key) ?? food;
+    const ratio = reference.cookingYield;
+    const method = reference.yieldEstimate?.method;
     if (/chicken|turkey/i.test(food.name)) {
-        return {Roast:food.cookingYield, Grill:.72, Bake:.75, "Air fry":.70, "Pan fry":.73};
+        return {Roast:ratio, Grill:.72, Bake:method==="Bake" ? ratio : .75, "Air fry":.70, "Pan fry":.73};
     }
-    if (/steak|tenderloin/i.test(food.name)) return {Grill:.75, Roast:.78, "Pan fry":.76};
-    if (/potato|yam/i.test(food.name)) return {Bake:.82, Boil:1, "Air fry":.75};
+    if (/steak|tenderloin/i.test(food.name)) {
+        return {Grill:method==="Grill" ? ratio : .75, Roast:method==="Roast" ? ratio : .78, "Pan fry":.76};
+    }
+    if (/potato|yam/i.test(food.name)) return {Bake:ratio, Boil:1, "Air fry":.75};
     return {};
 }
 
@@ -34,8 +40,9 @@ function methodPicker(key, food, selected = "") {
 function cookText(item) {
     if (!item.method || !Object.hasOwn(methods(item.key,item.food),item.method)) return item.food.instructions;
     const name=item.food.name;
+    if (/potato|yam/i.test(name)) return item.method+" until tender.";
     const finish=/chicken|turkey/i.test(name) ? "to 165°F (74°C)" :
-        /potato|yam/i.test(name) ? "until tender" : "to 145°F (63°C) and rest for 3 minutes";
+        "to 145°F (63°C) and rest for 3 minutes";
     return item.method+" "+finish+". Check meat with a food thermometer.";
 }
 
@@ -112,6 +119,8 @@ function advancedPlan(input, prices={}) {
         if (!food) throw Error("An ingredient was deleted. Remove it or choose another.");
         const y=yieldFor(r.key,food,r.method);
         const locked=r.lock!=null;
+        if (locked && r.cooked && food.yieldEstimate?.evidence==="assumption" && food.weightBasis==="raw")
+            throw Error(food.name+" has no cooked conversion. Lock the listed raw weight and measure the finished batch.");
         const low=r.min??0;
         const high=input.pantryOnly ? Math.min(r.max??2000,(r.stock??0)/meals) : r.max??2000;
         if (![low,high,r.max??2000,r.lock??0,r.stock??0].every(v=>Number.isFinite(v)&&v>=0&&v<=200000) ||
@@ -121,7 +130,7 @@ function advancedPlan(input, prices={}) {
         const fixed=locked ? r.lock/(r.cooked?y:1) : null;
         if (locked && (fixed<low-1e-8 || fixed>high+1e-8)) throw Error(food.name+" lock conflicts with input limits.");
         const price=prices[r.key];
-        if (budget && (!Number.isFinite(price)||price<0)) throw Error("Add a price per pound for "+food.name+" in Settings.");
+        if (budget && !validPrice(price)) throw Error("Add a price per pound for "+food.name+" in Settings.");
         const group=r.ratio ? "ratio" : "key:"+r.key;
         if (!groupsByKey.has(group)) groupsByKey.set(group,{min:0,max:Infinity,index:groupsByKey.size});
         const g=groupsByKey.get(group), factor=r.ratio??1;
@@ -174,6 +183,7 @@ function advancedPlan(input, prices={}) {
         const {name,calories,protein,carbs,fat,weightBasis,instructions}=food;
         return {key:r.key,raw,cooked:raw*y,method:r.method||"",food:{name,calories,protein,carbs,fat,
             weightBasis,instructions,cookingYield:y,custom:!!food.custom,fdcId:food.nutritionSource?.fdcId,
+            measureAfterCooking:food.yieldEstimate?.measureAfterCooking,
             yieldEvidence:r.method?"estimated":food.yieldEstimate?.evidence}};
     }).filter(i=>i.raw>0);
     if (!items.length) throw Error(input.pantryOnly?"Enter pantry stock in grams or allow purchases.":"No positive portions fit. Raise a maximum or relax your targets.");
@@ -284,13 +294,13 @@ function batchTotals(plan) {
 }
 
 function batchSummary(plan) {
-    const bill=shoppingSummary([plan],settings.prices,read("cart",{})[plan.id]);
+    const bill=shoppingSummary([plan],settings.prices,readCart()[plan.id]);
     return `<details><summary>Batch weights &amp; nutrition</summary>
         ${macroCards(batchTotals(plan))}
         <p class="muted">Weigh edible portions only. Exclude bones, shells and any skin or fat excluded by the listed cut.</p>
         ${plan.items.map(i=>`<div class="row"><span>${esc(foodLabel(i.food))}<br>${fmt(i.raw*plan.meals)} g input</span>
         <strong>${plan.actual[i.key]?fmt(plan.actual[i.key])+" g measured":
-            i.cooked===null?"Weigh batch":fmt(i.cooked*plan.meals)+" g "+(i.food.yieldEvidence==="assumption"?"as entered":"est.")}</strong></div>`).join("")}
+            i.cooked===null || i.food.measureAfterCooking?"Weigh batch":fmt(i.cooked*plan.meals)+" g "+(i.food.yieldEvidence==="assumption"?"as entered":"est.")}</strong></div>`).join("")}
         </details>${bill.priced?`<p class="muted">${bill.total} · $${fmt(bill.cost/plan.meals,2)} / meal${bill.missing?" (partial)":""}</p>`:""}`;
 }
 
@@ -308,7 +318,7 @@ function suggestions(input, plant, exclude, prefs, prices) {
         const rows=keys.map((key,i)=>({key,stock:available[key]||0,min:[60,35,80][i],
             max:[300,["potatoes","sweetPotato"].includes(carb)?450:160,180][i]}));
         if(keys.some(k=>blocked.some(word=>searchIndex.find(e=>e.key===k).text.includes(word)) ||
-            (input.budget && !Number.isFinite(prices[k])))) continue;
+            (input.budget && !validPrice(prices[k])))) continue;
         if(input.pantryOnly && rows.some(r=>r.stock/input.meals<r.min)) continue;
         const p=advancedPlan({...input,name:"",rows},prices);
         const bill=shoppingSummary([p],prices);
@@ -344,7 +354,7 @@ function suggestMeals() {
             (Number.isFinite(opt.cost)?" · $"+fmt(opt.cost,2)+"/meal":"");
         btn.onclick=()=>{
             if(input.rows.length && !confirm("Replace the current ingredient rows and limits with this suggestion?")) return;
-            fillAdvanced({...input,rows:opt.rows}); area.replaceChildren();
+            fillAdvanced({...input,rows:opt.rows}); saveAdvancedDraft(); area.replaceChildren();
         };
         area.append(btn);
     }
@@ -402,7 +412,7 @@ function adjustPlan(p, meals, goals, prices) {
     next.actual={};
     for (const i of next.items) {
         const before=p.items.find(old=>old.key===i.key);
-        if (before && positive(p.actual[i.key]) && Math.abs(before.raw*p.meals-i.raw*meals)<1e-7)
+        if (before && (before.method||"")===(i.method||"") && positive(p.actual[i.key]) && Math.abs(before.raw*p.meals-i.raw*meals)<1e-7)
             next.actual[i.key]=p.actual[i.key];
     }
     return {...next,id:p.id,name:p.name,favorite:!!p.favorite};

@@ -35,7 +35,7 @@ test('200 g chicken and 100 g dry rice per meal', () => {
     close(p.totals.carbs, 79.95);
     close(p.totals.fat, 5.90);
     close(p.items[0].cooked, 144);
-    close(p.items[1].cooked, 261);
+    close(p.items[1].cooked, 100*7.5*158/453.59237);
     const list = app.aggregate(p);
     close(list[0].grams, 1000);
     close(list[1].grams, 500);
@@ -174,13 +174,12 @@ test('all 21 foods match USDA records, input states and source IDs', () => {
 
 test('derived yields use cooked cups or trimmed edible weights', () => {
     const {carbs, vegetables} = foods;
-    const rounded = value => Math.round(value * 100) / 100;
-    close(carbs.whiteRice.cookingYield, rounded(7.5 * 158 / 453.59237));
-    close(carbs.brownRice.cookingYield, rounded(6.5 * 202 / 453.59237));
-    close(carbs.sweetPotato.cookingYield, rounded(0.61 / 0.80));
-    close(vegetables.carrots.cookingYield, rounded(0.76 / 0.83));
-    close(vegetables.peppers.cookingYield, rounded(0.73 / 0.80));
-    close(vegetables.zucchini.cookingYield, rounded(0.86 / 0.95));
+    close(carbs.whiteRice.cookingYield, 7.5 * 158 / 453.59237);
+    close(carbs.brownRice.cookingYield, 6.5 * 202 / 453.59237);
+    close(carbs.sweetPotato.cookingYield, 0.61 / 0.80);
+    close(vegetables.carrots.cookingYield, 0.76 / 0.83);
+    close(vegetables.peppers.cookingYield, 0.73 / 0.80);
+    close(vegetables.zucchini.cookingYield, 0.86 / 0.95);
 });
 
 test('correct raw shopping weights with vegetables and oil', () => {
@@ -191,7 +190,7 @@ test('correct raw shopping weights with vegetables and oil', () => {
     close(p.totals.fat, 31.14);
     const list = app.aggregate(p);
     [1000, 500, 500, 125].forEach((grams, i) => close(list[i].grams, grams));
-    [144, 261, 92, 25].forEach((grams, i) => close(p.items[i].cooked, grams));
+    [144, 100*7.5*158/453.59237, 100*.76/.83, 25].forEach((grams, i) => close(p.items[i].cooked, grams));
 });
 
 const label = {key: 'custom_123', name: 'Garden tofu', category: 'proteins',
@@ -396,7 +395,7 @@ test('built-in portions always have a yield and measured batches override estima
     }
     const p = plan({protein:'fdc175179', carbs:'fdc2058567', calories:832, proteinGoal:null});
     close(p.items[0].cooked, p.items[0].raw * 0.72);
-    close(p.items[1].cooked, p.items[1].raw * 2.61);
+    close(p.items[1].cooked, p.items[1].raw * 7.5*158/453.59237);
 });
 
 test('cooking method factors use edible input weights and reject unsupported methods', () => {
@@ -559,7 +558,7 @@ test('simple quick changes retain methods and honor owned protein',()=>{
     const p=plan({mode:'owned',owned:600,carbs:'whiteRice',calories:605,proteinGoal:52.13});
     p.items[0].method='Bake';
     const q=app.adjustPlan(p,2,{calories:970,protein:59.26},{});
-    close(q.items[0].cooked,150);close(q.leftover,200);
+    close(q.items[0].cooked,144);close(q.leftover,200);
     assert.throws(()=>app.adjustPlan(p,4,app.planGoals(p),{}),/owned/);
 });
 
@@ -608,4 +607,169 @@ test('backup rejects conflicting locks and rolls back a partial import byte for 
         await assert.rejects(app.importBackup({text:async()=>JSON.stringify(data),size:100}),/Restore failed/);
         assert.deepEqual([...disk],[['macroprep.saved','[  ]']]);
     } finally {delete app.macroStorage;app.confirm=old;}
+});
+
+// Independent edible-weight reference fixtures. No factor read from the catalog.
+test('raw and finished locks agree across cuts, dry grains, vegetables and served foods',()=>{
+    const fixtures=[
+        ['chickenBreast',.72,'Bake'],['fdc173627',.69,'Bake'],['fdc172385',.69,'Roast'],
+        ['fdc173614',.76,'Bake'],['fdc172390',.74,'Bake'],['fdc168652',.62],
+        ['fdc174036',.67],['groundBeef',.69],['turkey',.70],['fdc174776',.81,'Grill'],
+        ['fdc174055',.80,'Grill'],['fdc171767',.80,'Grill'],['fdc170839',.84,'Grill'],
+        ['fdc174002',.82,'Grill'],['fdc170205',.69,'Grill'],['fdc171757',.72,'Grill'],
+        ['fdc173374',.73,'Grill'],['fdc173376',.68,'Grill'],['fdc169477',.73,'Grill'],
+        ['pork',.80,'Roast'],['fdc168302',.85,'Grill'],['fdc168302',.76,'Braise'],
+        ['fdc168302',.77,'Pan fry'],['salmon',.70],['potatoes',.82,'Bake'],
+        ['sweetPotato',61/80,'Bake'],['whiteRice',1185/453.59237],
+        ['brownRice',1313/453.59237],['pasta',2.37],['fdc168389',50/53],
+        ['fdc168421',1.15],['fdc170383',1],['fdc168448',.28],['fdc170093',1],
+        ['fdc173709',1],['fdc174214',.50],['fdc174216',.50],['fdc174219',.50]
+    ];
+    for(const [key,ratio,method] of fixtures) {
+        const grams=137.25;
+        for(const cooked of [false,true]){
+            const p=advanced([{key,method,cooked,lock:cooked?grams*ratio:grams}],{calories:550});
+            const item=p.items[0];
+            close(item.raw,grams);
+            close(item.cooked,grams*ratio);
+            close(app.aggregate(p)[0].grams,549);
+            const before=JSON.stringify(p.totals);
+            p.actual[key]=655;
+            assert.equal(app.portionText(item,p),'163.8 g measured');
+            assert.equal(JSON.stringify(p.totals),before);
+            close(app.batchTotals(p).calories,p.totals.calories*4);
+        }
+    }
+});
+
+test('trimmed vegetable factors use raw edible denominators and cooked cup weights',()=>{
+    const veg=Object.values(foods.vegetables);
+    for(const [name,num,den] of [['Beets',73,77],['Green cabbage',82,87],['Turnips',78,79],
+        ['Tomatillos',82,98],['Green bell pepper',73,80],['Yellow bell pepper',73,80],
+        ['Yellow wax beans',89,100]]) close(veg.find(i=>i.name===name).cookingYield,num/den);
+    for(const [name,cups,g,edible] of [['Kohlrabi',1.275,165,.45],['Rutabaga',2.075,170,.85],
+        ['Eggplant',1.675,99,.81],['Okra',2.25,160,.87],['Green peas',2.65,160,1],
+        ['Cauliflower',3.525,124,1],['Parsnips',2.025,156,.83],['Mustard greens',3.3,140,.93],
+        ['Turnip greens',1.625,144,.70],['Swiss chard',1.575,175,.92],
+        ['Collard greens',1.55,190,.57],['Yellow summer squash',1.825,180,.95]])
+        close(veg.find(i=>i.name===name).cookingYield*edible*453.59237,cups*g);
+});
+
+test('cooked rice and chicken locks use input nutrition, stock and cost across modes',()=>{
+    const rows=[{key:'chickenBreast',lock:144,cooked:true,method:'Bake',stock:800},
+        {key:'whiteRice',lock:118500/453.59237,cooked:true,stock:400}];
+    const prices={chickenBreast:4,whiteRice:1};
+    for(const budget of [false,true]) for(const pantryOnly of [false,true]) {
+        const p=app.advancedPlan({mode:'advanced',rows,targets:{calories:605},meals:4,budget,pantryOnly},prices);
+        close(p.totals.calories,605);close(p.totals.protein,52.13);
+        close(app.shoppingSummary([p],prices).cost,0);
+        close(app.batchTotals(p).calories,2420);
+        assert.throws(()=>app.adjustPlan({...p,inputs:{...p.inputs,pantryOnly:true}},5,p.inputs.targets,prices));
+    }
+    const p=app.advancedPlan({rows:rows.map(r=>({...r,stock:0})),targets:{calories:605},meals:4,budget:true},prices);
+    close(app.shoppingSummary([p],prices).cost,3600/453.59237);
+});
+
+test('raw-only food cannot silently convert a cooked lock and measured weight takes precedence',()=>{
+    const row={key:'fdc168472',lock:100};
+    assert.throws(()=>advanced([{...row,cooked:true}]),/no cooked conversion/);
+    const p=advanced([row]);
+    assert.equal(app.portionText(p.items[0],p),'Weigh batch');
+    p.actual[row.key]=300;
+    assert.equal(app.portionText(p.items[0],p),'75.0 g measured');
+    const t=advanced([{key:'tofu',lock:100}]);
+    assert.match(app.portionText(t.items[0],t),/unverified/);
+});
+
+test('older measured snapshots retain original ratios on count-only scaling',()=>{
+    const p=advanced([{key:'whiteRice',lock:100}],{calories:365});
+    p.items[0].food.cookingYield=2.61;
+    p.items[0].cooked=261;
+    p.actual.whiteRice=1030;
+    const next=app.adjustPlan(p,6,{calories:365},{});
+    close(next.items[0].cooked,261);
+    close(p.actual.whiteRice,1030);
+    assert.deepEqual(Object.keys(next.actual),[]);
+});
+
+test('QA: invalid repeated recipe data cannot replace working backups',()=>{
+    const p=advanced([{key:'chickenBreast',ratio:2},{key:'whiteRice',ratio:1}],{calories:605});
+    const data={app:'MacroPrep',version:1,saved:[p],custom:[],settings:{prices:{},units:'g',theme:'dark'},
+        checked:{},library:{favorites:[],counts:{},recent:[]},prep:null,session:{history:[],combinedIds:[]},cart:{}};
+    const valid=()=>app.validBackup(JSON.parse(JSON.stringify(data)));
+    assert.ok(valid());
+    p.inputs.rows[0].ratio=3;
+    assert.equal(valid(),false);
+    p.inputs.rows[0].ratio=2;
+    data.settings.haptics='on';
+    assert.equal(valid(),false);
+    data.settings.haptics=true;
+    data.saved=[plan({})];
+    data.saved[0].items[0].cooked+=100;
+    assert.equal(valid(),false);
+    data.saved=[p]; data.settings.prices.potatoes=1e308;
+    assert.equal(valid(),false);
+});
+
+test('QA: unusable price, tiny food energy and extreme values fail safely',()=>{
+    const p=plan({});
+    assert.ok(Number.isFinite(app.shoppingSummary(Array(12).fill(p),{potatoes:1e308}).cost));
+    assert.throws(()=>app.advancedPlan({mode:'advanced',rows:[{key:'potatoes'}],meals:1,budget:true,
+        targets:{calories:500}},{potatoes:1e308}),/price/i);
+    const bad={...foods.proteins.chickenBreast,calories:1e-299};
+    foods.proteins.qaTiny=bad;
+    try { assert.throws(()=>plan({protein:'qaTiny',proteinGoal:null})); }
+    finally {delete foods.proteins.qaTiny;}
+});
+
+test('QA: malformed advanced inputs and reserved IDs are not restorable',()=>{
+    const p=plan({});
+    assert.equal(app.validPlan({...p,id:'constructor'}),false);
+    assert.equal(app.validPlan({...p,inputs:{mode:'advanced',rows:[null]}}),false);
+    assert.equal(app.validPlan({...p,items:[{...p.items[0],food:{...p.items[0].food,weightBasis:5}}]}),false);
+});
+
+test('QA: independent constrained optima across 120 pantry and budget cases',()=>{
+    // Rice always costs less per kcal at these prices. Consume free stock first,
+    // then buy rice up to its bound, and finally buy chicken.
+    for(let n=1;n<=120;n++){
+        const meals=1+n%12, chicken=20+n%40, rice=5+n%9;
+        const cap=rice+20+n%21, calories=300+n;
+        const rows=[{key:'chickenBreast',stock:chicken*meals,max:400},
+            {key:'whiteRice',stock:rice*meals,max:cap}];
+        const prices={chickenBreast:4,whiteRice:2};
+        const input={mode:'advanced',rows,meals,budget:true,targets:{calories}};
+        const p=app.advancedPlan(input,prices);
+        const x=(calories-3.65*cap)/1.2;
+        close(p.totals.calories,calories);
+        close(p.items[0].raw,x);
+        close(p.items[1].raw,cap);
+        close(app.shoppingSummary([p],prices).cost,((x-chicken)*4+(cap-rice)*2)*meals/453.59237);
+        const limited=app.advancedPlan({...input,pantryOnly:true},prices);
+        close(limited.totals.calories,1.2*chicken+3.65*rice);
+        assert.match(app.targetReport(limited),/Closest alternative/);
+    }
+});
+
+test('QA: backup succeeds, rejects malformed files before writes and retains legacy data',async()=>{
+    const legacy=plan({});
+    delete legacy.inputs;
+    const data={app:'MacroPrep',version:1,saved:[legacy],custom:[],settings:{prices:{whiteRice:2},units:'both',theme:'light'},
+        checked:{},library:{favorites:['whiteRice'],counts:{whiteRice:1},recent:['whiteRice']},
+        prep:null,session:{history:[legacy],combinedIds:[]},cart:{}};
+    const disk=new Map(),prior=app.confirm;
+    let reloads=0;
+    app.macroStorage={getItem:k=>disk.get(k),setItem:(k,v)=>disk.set(k,v),async flush(){}};
+    app.location={reload(){reloads++;}};
+    app.confirm=()=>true;
+    const file=text=>({size:text.length,text:async()=>text});
+    try {
+        for (const text of ['{','null','{"constructor":{}}','{"__proto__":{}}'])
+            await assert.rejects(app.importBackup(file(text)));
+        assert.equal(disk.size,0);
+        await app.importBackup(file(JSON.stringify(data)));
+        assert.equal(reloads,1);
+        assert.equal(disk.size,8);
+        assert.equal(JSON.parse(disk.get('macroprep.saved'))[0].id,legacy.id);
+    } finally {delete app.location;delete app.macroStorage;app.confirm=prior;}
 });

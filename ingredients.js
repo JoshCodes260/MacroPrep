@@ -281,12 +281,14 @@ function ingredientDetails(item) {
     const source = item.food.custom ? "User-entered label" :
         Number.isInteger(item.food.fdcId) ? "USDA · " + item.food.fdcId : "Saved nutrition";
     const evidence = item.food.yieldEvidence;
-    const yieldNote = item.food.custom ? "Label yield set by you" :
-        item.method ? "Method estimate" : evidence === "direct" ? "Published yield estimate" :
-        evidence === "assumption" ? "Weight as entered" : item.cooked == null ? "Measure cooked batch" : "Estimated yield";
+    const yieldNote = item.food.custom ? "Yield set by you" :
+        item.cooked == null ? "Measure cooked batch" : item.method ? "Method estimate" :
+        ({direct:"Published yield estimate", proxy:"Comparable food estimate",
+          derived:"Calculated yield", assumption:"As entered · weigh again if cooked",
+          unverified:"Unverified estimate · weigh batch"})[evidence] || "Estimated yield";
     return `<details class="nutrition">
         <summary>${esc(item.food.name)} · ${fmt(n.calories)} kcal</summary>
-        <p class="muted">${source} · ${fmt(item.raw)} g · ${esc(item.food.weightBasis || "as entered")} · ${yieldNote}</p>
+        <p class="muted">${source} · ${fmt(item.raw)} g · ${esc(item.food.weightBasis || "as entered")} · ${esc(yieldNote)}</p>
         <p>Protein ${fmt(n.protein)} g · Carbs ${fmt(n.carbs)} g · Fat ${fmt(n.fat)} g</p>
     </details>`;
 }
@@ -319,7 +321,11 @@ function filterLibrary(entries, mode, group, sub, prefs) {
 }
 
 function setupLibrary() {
-    library=read("library",{favorites:[],recent:[],counts:{}});
+    const stored=read("library",{});
+    const list=values=>Array.isArray(values) ? values.filter(isKey) : [];
+    const counts=Object.entries(isRecord(stored.counts)?stored.counts:{}).filter(
+        ([key,count])=>isKey(key) && Number.isSafeInteger(count) && count>=0);
+    library={favorites:list(stored.favorites),recent:list(stored.recent),counts:Object.fromEntries(counts)};
     const category=$("foodCategory"), sub=$("foodSub");
     for(const k of categories) category.add(new Option(groupNames[k],k));
     category.onchange=()=>{

@@ -83,7 +83,15 @@ function renderPrep() {
             return;
         }
         for(const input of panel.querySelectorAll("[data-batch]")) if(!input.reportValidity()) return;
-        prep.step++; renderPrep();
+        prep.step++;
+        if (prep.step===4) {
+            // Preserve measurements even when leaving the completion screen via a tab.
+            current=structuredClone(plan);
+            combinedIds=[];
+            restoreForm(current);
+            renderPlan();
+        }
+        renderPrep();
     };
     update();
     $("pageScroll").scrollTop=0;
