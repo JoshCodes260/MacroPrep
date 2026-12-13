@@ -6,7 +6,7 @@
 function methods(key, food) {
     if (food.custom || !food.weightBasis?.startsWith("raw")) return {};
     if (key === "fdc168302") return {Grill:.85, Braise:.76, "Pan fry":.77};
-    if (/ground/i.test(food.name)) return {};
+    if (/ground|\beggs?\b/i.test(food.name)) return {};
     if (/chicken|turkey/i.test(food.name)) {
         return {Roast:food.cookingYield, Grill:.72, Bake:.75, "Air fry":.70, "Pan fry":.73};
     }
@@ -32,7 +32,7 @@ function methodPicker(key, food, selected = "") {
 }
 
 function cookText(item) {
-    if (!item.method) return item.food.instructions;
+    if (!item.method || !Object.hasOwn(methods(item.key,item.food),item.method)) return item.food.instructions;
     const name=item.food.name;
     const finish=/chicken|turkey/i.test(name) ? "to 165°F (74°C)" :
         /potato|yam/i.test(name) ? "until tender" : "to 145°F (63°C) and rest for 3 minutes";
@@ -50,8 +50,13 @@ function maximize(rows, objectives) {
     for (let iteration=0; iteration<2000; iteration++) {
         let col = -1;
         for (let j=0; j<n+m; j++) {
-            const first = table.slice(m).find(row=>Math.abs(row[j])>eps);
-            if (first && first[j]<0) { col=j; break; }
+            for (let level=m; level<table.length; level++) {
+                const value=table[level][j];
+                if (Math.abs(value)<=eps) continue;
+                if (value<0) col=j;
+                break;
+            }
+            if (col>=0) break;
         }
         if (col<0) {
             const x = Array(n).fill(0);
@@ -74,10 +79,21 @@ function maximize(rows, objectives) {
         table.forEach((row,i)=>{
             if (i===pivot) return;
             const factor=row[col];
+            if (factor===0) return;
             for (let j=0;j<row.length;j++) row[j]-=factor*normalized[j];
         });
     }
     throw Error("Could not resolve those limits. Simplify the ratios or quantities.");
+}
+
+// refreshCatalog replaces foods whenever a custom label changes.
+let indexedFoods, byKey;
+function foodFor(key) {
+    if (indexedFoods !== foods) {
+        byKey = new Map(Object.values(foods).flatMap(group => Object.entries(group)));
+        indexedFoods = foods;
+    }
+    return byKey.get(key);
 }
 
 function advancedPlan(input, prices={}) {
@@ -90,17 +106,16 @@ function advancedPlan(input, prices={}) {
         const v=targets[k];
         if (!Number.isFinite(v) || v<0 || v>(k==="calories"?5000:1000)) throw Error("Check your "+k+" goal.");
     }
-    const catalog=Object.assign({},...Object.values(foods));
     const groupsByKey=new Map();
     const parts=rows.map(r=>{
-        const food=catalog[r.key];
-        if (!Object.hasOwn(catalog,r.key)) throw Error("An ingredient was deleted. Remove it or choose another.");
+        const food=foodFor(r.key);
+        if (!food) throw Error("An ingredient was deleted. Remove it or choose another.");
         const y=yieldFor(r.key,food,r.method);
         const locked=r.lock!=null;
         const low=r.min??0;
         const high=input.pantryOnly ? Math.min(r.max??2000,(r.stock??0)/meals) : r.max??2000;
-        if (![low,high,r.lock??0,r.stock??0].every(v=>Number.isFinite(v)&&v>=0&&v<=200000) ||
-            low>high || high>5000 || (locked && r.lock<.01) ||
+        if (![low,high,r.max??2000,r.lock??0,r.stock??0].every(v=>Number.isFinite(v)&&v>=0&&v<=200000) ||
+            low>high || r.max>5000 || (locked && r.lock<.01) ||
             (r.ratio!=null && (locked || !positive(r.ratio) || r.ratio<.01 || r.ratio>100)))
             throw Error("Check locks, limits and ratios for "+food.name+". Ratios are for unlocked foods.");
         const fixed=locked ? r.lock/(r.cooked?y:1) : null;
@@ -174,7 +189,7 @@ function addRow(r) {
         return;
     }
     if (Array.from($("advancedRows").children).some(el=>el.dataset.food===r.key)) return;
-    const food=Object.assign({},...Object.values(foods))[r.key];
+    const food=foodFor(r.key);
     const row=document.createElement("details");
     row.dataset.food=r.key;
     row.open=true;
@@ -313,7 +328,13 @@ function suggestMeals() {
     const area=$("ideas");
     if(!$("advancedForm").reportValidity()) return;
     const input=advancedInput();
-    const options=suggestions(input,$("plants").checked,$("exclude").value,library,settings.prices);
+    let options;
+    try {
+        options=suggestions(input,$("plants").checked,$("exclude").value,library,settings.prices);
+    } catch(error) {
+        area.textContent=error.message;
+        return;
+    }
     area.replaceChildren();
     if(!options.length) area.textContent="No matching combinations. Check prices and exclusions.";
     for(const opt of options) {
@@ -327,4 +348,100 @@ function suggestMeals() {
         };
         area.append(btn);
     }
+}
+
+// A method changes finished grams only. Keep it across simple-plan recalculations.
+function carryMethods(previous, next) {
+    for (const item of next.items) {
+        const method=previous?.items.find(i=>i.key===item.key)?.method;
+        if (method && Object.hasOwn(methods(item.key,item.food),method)) {
+            item.method=method;
+            item.cooked=item.raw*yieldFor(item.key,item.food,method);
+        }
+    }
+    return next;
+}
+
+function planGoals(p) {
+    if (p.inputs?.mode==="advanced") return p.inputs.targets;
+    return {calories:p.inputs?.calories??p.totals.calories,protein:p.inputs?.proteinGoal??null};
+}
+
+function adjustPlan(p, meals, goals, prices) {
+    if (!Number.isInteger(meals) || meals<1 || meals>100) throw Error("Choose 1–100 meals.");
+    const prior=planGoals(p);
+    const changed=nutrients.some(k=>(goals[k]??null)!==(prior[k]??null));
+    let next;
+    if (!changed) {
+        // Scaling a batch must never redistribute the food on each plate.
+        next=structuredClone(p);
+        next.meals=meals;
+        if (next.inputs) next.inputs.meals=meals;
+        if (next.inputs?.pantryOnly && next.items.some(i=>
+            i.raw*meals>(next.inputs.rows.find(r=>r.key===i.key)?.stock??0)+1e-7))
+            throw Error("Your pantry cannot cover this many identical meals. Reduce meals or recalculate in Advanced.");
+    } else {
+        if (!p.inputs || p.items.some(i=>labelChanged(i,p.inputs)))
+            throw Error("Review the original ingredients in the planner before changing these targets.");
+        if (p.inputs.mode==="advanced") {
+            next=advancedPlan({...p.inputs,meals,targets:goals},prices);
+        } else {
+            const input={...p.inputs,mode:"goals",meals,calories:goals.calories,proteinGoal:goals.protein};
+            next=carryMethods(p,calculatePlan(input));
+            next.inputs.mode=p.inputs.mode;
+        }
+    }
+    if (p.ownedKey) {
+        const used=next.items.find(i=>i.key===p.ownedKey)?.raw*meals;
+        const available=p.inputs?.owned??(p.items.find(i=>i.key===p.ownedKey).raw*p.meals+p.leftover);
+        if (!positive(used) || used>available+1e-7) throw Error("Not enough owned protein. Reduce the meal count or edit your supply.");
+        next.leftover=Math.max(0,available-used);
+        next.ownedKey=p.ownedKey;
+    }
+    // A batch measurement only applies to the same quantity of the same food.
+    next.actual={};
+    for (const i of next.items) {
+        const before=p.items.find(old=>old.key===i.key);
+        if (before && positive(p.actual[i.key]) && Math.abs(before.raw*p.meals-i.raw*meals)<1e-7)
+            next.actual[i.key]=p.actual[i.key];
+    }
+    return {...next,id:p.id,name:p.name,favorite:!!p.favorite};
+}
+
+function adjustmentPanel(p) {
+    const goals=planGoals(p);
+    const simple=p.inputs?.mode!=="advanced";
+    const labels={calories:"Calories",protein:"Protein g",carbs:"Carbs g",fat:"Fat g"};
+    return `<details><summary>Adjust meal</summary>
+        <form id="adjustPlan">
+        <label>Meals in batch<input name="meals" type="number" inputmode="numeric" required min="1" max="100" value="${p.meals}"></label>
+        <p class="muted">Changing only the count keeps each portion the same. Change targets below to recalculate each meal.</p>
+        <div class="fields">${nutrients.filter(k=>k==="calories" || k==="protein" || goals[k]!=null).map(k=>
+            `<label>${labels[k]} / meal<input name="adjust-${k}" type="number" inputmode="decimal" step="any"
+                ${k==="calories"?'required min="1" max="5000"':simple?'min="1" max="500"':'min="0" max="1000"'} placeholder="Optional" value="${esc(goals[k]??"")}"></label>`).join("")}</div>
+        <p id="adjustError" role="alert"></p><button>Update meal</button></form></details>`;
+}
+
+function bindAdjustments(p) {
+    const form=$("adjustPlan");
+    form.onsubmit=e=>{
+        e.preventDefault();
+        try {
+            const goals={};
+            for (const k of nutrients) {
+                const value=form.elements.namedItem("adjust-"+k)?.value;
+                if(value) goals[k]=Number(value);
+            }
+            const next=adjustPlan(p,Number(form.elements.meals.value),goals,settings.prices);
+            if(Object.keys(next.actual).length<Object.keys(p.actual).length &&
+                !confirm("Batch amounts changed. Clear measurements for changed quantities?")) return;
+            current=next;
+            $("message").textContent="";
+            $("advancedError").textContent="";
+            combinedIds=[];
+            recentPlans=recentPlans.map(plan=>plan.id===next.id ? structuredClone(next) : plan);
+            restoreForm(next);
+            renderPlan(); renderShopping(); showResults();
+        } catch(error) { $("adjustError").textContent=error.message; }
+    };
 }

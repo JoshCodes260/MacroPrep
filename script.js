@@ -21,11 +21,10 @@ function read(key, fallback) {
 // Write local storage
 function write(key, value) {
     try {
-        (globalThis.macroStorage ?? localStorage).setItem(
-            "macroprep." + key,
-            JSON.stringify(value)
-        );
-
+        const storage = globalThis.macroStorage ?? localStorage;
+        const name = "macroprep." + key;
+        const serialized = JSON.stringify(value);
+        if (key !== "session" || storage.getItem(name) !== serialized) storage.setItem(name, serialized);
         return true;
 
     } catch {
@@ -445,8 +444,7 @@ function generateMealPlan(event) {
 
     try {
 
-        combinedIds = [];
-        current = calculatePlan({
+        current = carryMethods(current, calculatePlan({
 
             mode: $("mode").checked ? "owned" : "goals",
 
@@ -470,8 +468,8 @@ function generateMealPlan(event) {
             owned: num("owned") *
                 ($("ownedUnit").value === "lb" ? LB : 1)
 
-        });
-
+        }));
+        combinedIds = [];
         $("message").textContent = "";
         logFoods(current);
         renderPlan();
@@ -480,14 +478,8 @@ function generateMealPlan(event) {
 
     } catch (error) {
 
-        current = null;
-
-        $("message").textContent = error.message;
+        $("message").textContent = error.message + (current ? " Previous meal unchanged." : "");
         $("message").scrollIntoView({block: "nearest"});
-
-        $("results").replaceChildren();
-
-        renderShopping();
     }
 }
 
@@ -534,6 +526,7 @@ function renderPlan() {
             <p class="eyebrow">${p.meals} ${p.meals === 1 ? "meal" : "meals"} · Nutrition per meal</p>
             <h3>${esc(p.name)}</h3>
             ${macroCards(p.totals)}
+            ${adjustmentPanel(p)}
             ${targetReport(p)}
             ${p.items.some(i=>i.raw>750 || i.cooked>900) || p.items.reduce((s,i)=>s+i.cooked,0)>1200 ? '<p role="alert">Large portion. Check the units and targets before cooking.</p>' : ""}
             ${p.inputs?.proteinGoal === null ? '<p class="muted">Auto portions · Remaining calories split 50/50 between the protein and carb sources.</p>' : ""}
@@ -669,12 +662,20 @@ function renderPlan() {
     for (const select of $("results").querySelectorAll("[data-method]")) {
         select.onchange=()=>{
             const item=p.items.find(i=>i.key===select.dataset.method);
+            if (positive(p.actual[item.key])) {
+                if (!confirm("Change cooking method and clear this ingredient’s measured weight?")) {
+                    select.value=item.method || "";
+                    return;
+                }
+                delete p.actual[item.key];
+            }
             item.method=select.value;
             item.cooked=item.raw*yieldFor(item.key,item.food,item.method);
             renderPlan();
             showResults();
         };
     }
+    bindAdjustments(p);
     // Update actual cooked portion sizes
     $("actualApply").onclick = () => {
 
@@ -951,7 +952,7 @@ function saveSettings() {
 
     if (!foods) return;
 
-    const prices = {};
+    const prices = {...settings.prices};
 
     for (const input of $("prices").querySelectorAll("input")) {
 
@@ -962,7 +963,7 @@ function saveSettings() {
             input.reportValidity();
             return;
         }
-        if (input.value === "") continue;
+        if (input.value === "") { delete prices[input.dataset.price]; continue; }
 
         if (
             !input.checkValidity() ||

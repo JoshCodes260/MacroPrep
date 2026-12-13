@@ -84,9 +84,11 @@ function managePlan(action,key) {
 
 function safeInputs(input) {
     return isRecord(input) && input.mode==="advanced" && Array.isArray(input.rows) &&
+        (input.name==null || typeof input.name==="string") &&
+        ["budget","pantryOnly"].every(k=>input[k]==null || typeof input[k]==="boolean") &&
         input.rows.length<=24 && new Set(input.rows.map(r=>r?.key)).size===input.rows.length &&
         input.rows.every(r=>isRecord(r) && isKey(r.key) && !Object.hasOwn(Object.prototype,r.key) &&
-            (r.method==null || typeof r.method==="string") &&
+            (r.cooked==null || typeof r.cooked==="boolean") && (r.method==null || typeof r.method==="string") &&
             ["lock","min","max","stock","ratio"].every(k=>r[k]==null ||
                 (Number.isFinite(r[k]) && r[k]>=0 && r[k]<=200000))) &&
         isRecord(input.targets) && nutrients.every(k=>input.targets[k]==null ||
@@ -108,7 +110,18 @@ function safeSnapshot(p) {
     const input=p.inputs;
     if(input==null) return true;
     if(!isRecord(input)) return false;
-    if(input.mode==="advanced") return safeInputs(input) && input.rows.length>0 && positive(input.targets.calories);
+    if(input.mode==="advanced") {
+        if (!safeInputs(input) || !input.rows.length || !positive(input.targets.calories) ||
+            input.meals!==p.meals || p.items.some(i=>!input.rows.some(r=>r.key===i.key))) return false;
+        return input.rows.every(r=>{
+            const item=p.items.find(i=>i.key===r.key);
+            const grams=item?.raw??0;
+            return grams+1e-6>=(r.min??0) && grams<=(r.max??2000)+1e-6 &&
+                (!input.pantryOnly || grams*p.meals<=(r.stock??0)+1e-6) &&
+                (r.lock==null || (item && Math.abs((r.cooked?item.cooked:grams)-r.lock)<1e-6)) &&
+                (!item || Math.abs(item.cooked-grams*item.food.cookingYield)<1e-6);
+        });
+    }
     return !input.targets && (input.vegetables==null || (Array.isArray(input.vegetables) &&
         input.vegetables.every(v=>isRecord(v)&&isKey(v.key)&&positive(v.grams))));
 }
@@ -125,13 +138,13 @@ function validBackup(data) {
         ["dark","light","system"].includes(settings.theme)&&map(settings.prices,v=>Number.isFinite(v)&&v>=0) &&
         map(checked,v=>map(v,b=>typeof b==="boolean")) &&
         isRecord(library)&&keys(library.favorites)&&keys(library.recent)&&map(library.counts,Number.isSafeInteger) &&
-        isRecord(session)&&(!session.current||safeSnapshot(session.current))&&keys(session.combinedIds)&&
+        isRecord(session)&&(session.current==null||safeSnapshot(session.current))&&keys(session.combinedIds)&&
         (session.advancedDraft==null || safeInputs(session.advancedDraft)) &&
-        (session.draft==null || (isRecord(session.draft.values) && Array.isArray(session.draft.vegetables) &&
+        (session.draft==null || (map(session.draft.values,v=>typeof v==="string") && Array.isArray(session.draft.vegetables) &&
             session.draft.vegetables.every(v=>isRecord(v)&&isKey(v.key)&&Number.isFinite(v.grams)))) &&
         Array.isArray(session.history)&&session.history.every(safeSnapshot) &&
         (prep===null || (validPrep(prep)&&safeSnapshot(prep.plan))) &&
-        map(cart,scope=>map(scope,row=>map(row,n=>Number.isFinite(n)&&n>=0)));
+        map(cart,scope=>map(scope,row=>map(row,n=>Number.isFinite(n)&&n>=0) && Object.keys(row).every(k=>["base","owned","buy"].includes(k))));
 }
 
 function backupData() {
@@ -162,13 +175,23 @@ async function importBackup(file) {
     });
     if(!validBackup(data)) throw Error("Invalid or incompatible MacroPrep file.");
     if(!confirm("Replace this device’s plans, ingredients, prices, prep and settings with this backup?")) return;
-    const before=backupData();
+    const storage=globalThis.macroStorage ?? localStorage;
+    const before=new Map();
     const keys=["custom","saved","settings","library","checked","session","prep","cart"];
     try {
-        for(const key of keys) if(!write(key,data[key])) throw Error("Storage full.");
+        for(const key of keys) {
+            const name="macroprep."+key;
+            const previous=storage.getItem(name);
+            storage.setItem(name,JSON.stringify(data[key]));
+            before.set(name,previous);
+        }
         await globalThis.macroStorage?.flush();
     } catch(error) {
-        for(const key of keys) write(key,before[key]);
+        for(const [name,previous] of [...before].reverse()) {
+            if(previous==null) storage.removeItem(name);
+            else storage.setItem(name,previous);
+        }
+        await globalThis.macroStorage?.flush();
         throw Error("Restore failed. Check storage before retrying.");
     }
     location.reload();

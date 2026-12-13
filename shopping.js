@@ -30,7 +30,8 @@ function shoppingSummary(plans, prices, edits={}) {
         const edit=edits[item.key]||{};
         item.owned=Math.min(item.grams,edit.owned??item.owned);
         const required=Math.max(0,item.grams-item.owned);
-        item.needed=edit.buy??required;
+        item.buy = edit.base==null || Math.abs(edit.base-item.grams)<1e-7 ? edit.buy : undefined;
+        item.needed=item.buy??required;
         item.short=Math.max(0,required-item.needed);
         if (!item.needed) continue;
         const price = prices[item.key];
@@ -115,7 +116,7 @@ function renderShopping() {
             <details><summary>Required ${weight(item.grams)} · adjust</summary>
             <form data-adjust="${item.key}">
             <div class="fields"><label>Owned g<input name="owned" type="number" min="0" step="any" max="20000000" value="${cart[scope]?.[item.key]?.owned??""}" placeholder="${fmt(item.owned)}"></label>
-            <label>Buy g<input name="buy" type="number" min="0" max="20000000" step="any" value="${cart[scope]?.[item.key]?.buy??""}" placeholder="Automatic"></label></div>
+            <label>Buy g<input name="buy" type="number" min="0" max="20000000" step="any" value="${item.buy??""}" placeholder="Automatic"></label></div>
             <div class="actions"><button>Apply</button><button class="secondary" value="all">Own all</button></div>
             </form></details>${item.short?'<p role="alert">Short by '+weight(item.short)+'</p>':""}`).join("")}
         <p class="muted">Amounts are edible weights in the listed form. Allow for trimming, draining and package size. Prices must match that form.</p>
@@ -138,6 +139,7 @@ function renderShopping() {
         const edit={};
         if(e.submitter?.value==="all") edit.owned=items.find(i=>i.key===key).grams;
         else for(const k of ["owned","buy"]) if(form.elements[k].value!=="") edit[k]=Number(form.elements[k].value);
+        if (edit.buy!=null) edit.base=items.find(i=>i.key===key).grams;
         cart[scope]={...cart[scope],[key]:edit};
         if(write("cart",cart)) {
             renderShopping();

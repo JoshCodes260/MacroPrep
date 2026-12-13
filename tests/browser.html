@@ -73,6 +73,7 @@ async function run(html, width, theme) {
     check(get("#owned").disabled && !get("#meals").disabled, "Goals mode");
     page("settings");
     get("#priceGroup").open = true;
+    await new Promise(resolve=>setTimeout(resolve,40));
     fits("expanded prices");
     get("#theme").value = theme;
     get("#price-potatoes").value = "2";
@@ -173,12 +174,16 @@ async function run(html, width, theme) {
     get("#savePlan").click();
     page("settings");
     get("#priceGroup").open = true;
+    await new Promise(resolve=>setTimeout(resolve,40));
     get("#priceSearch").value = "sriracha";
     get("#priceSearch").dispatchEvent(new Event("input"));
     check(!get("#price-fdc171186").hidden && get("#price-potatoes").hidden,"Price filtering");
     get("#price-fdc171186").value = "4";
     get("#saveSettings").click();
     await load();
+    page("settings");
+    get("#priceGroup").open = true;
+    await new Promise(resolve=>setTimeout(resolve,40));
     check(get("#price-potatoes").value==="2" && get("#price-fdc171186").value==="4","Filtered prices persisted");
     page("saved");
     get("[data-open]").click();
@@ -275,6 +280,21 @@ async function run(html, width, theme) {
     get("#advancedForm").requestSubmit();
     get("#savePlan").click();
     check(JSON.parse(memory.get("macroprep.saved")).length===backup.saved.length,"Edit in place");
+    frame.contentDocument.documentElement.style.fontSize="125%";
+    const adjust=get("#adjustPlan");
+    adjust.parentElement.open=true;
+    fits("Adjust meal");
+    adjust.elements.meals.value="3";
+    adjust.requestSubmit();
+    check(get("#adjustPlan").elements.meals.value==="3" && get("#adjustPlan")!==adjust,"Batch adjusted");
+    check(Math.abs(app.backupData().session.current.items[0].cooked-200)<1e-6,"Preserved cooked lock");
+    const update=get("#adjustPlan");
+    update.parentElement.open=true;
+    update.elements.namedItem("adjust-calories").value="900";
+    update.requestSubmit();
+    check(app.backupData().session.current.inputs.targets.calories===900,"Changed nutritional target");
+    await load();
+    check(get("#advancedMeals").value==="3" && get("#goal-calories").value==="900","Adjusted draft restored");
     frame.remove();
 }
 

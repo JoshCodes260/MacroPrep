@@ -8,7 +8,17 @@ async function nativeStorage(preferences, local, warn) {
         const key = "macroprep." + name;
         const {value} = await preferences.get({key});
         const pending = local.getItem(key + ".pending");
-        const restored = pending ?? value ?? local.getItem(key);
+        let restored = pending ?? value ?? local.getItem(key);
+        if (pending!==null) {
+            try { JSON.parse(pending); }
+            catch {
+                if (value===null) throw Error("Unreadable pending save for "+name);
+                JSON.parse(value);
+                local.setItem(key+".damaged",pending);
+                restored=value;
+                warn("Recovered "+name+" from the last successful native save.");
+            }
+        }
         if (restored === null) continue;
         JSON.parse(restored);
         cache.set(key, restored);
@@ -21,6 +31,14 @@ async function nativeStorage(preferences, local, warn) {
             for(const key of writes.keys()) if(local.getItem(key+".pending")!==null) throw Error("Write pending");
         },
         getItem(key) { return cache.get(key) ?? null; },
+        removeItem(key) {
+            // Serialize removal after any outstanding import write to this key.
+            cache.delete(key);
+            const previous=writes.get(key) || Promise.resolve();
+            writes.set(key,previous.then(()=>preferences.remove({key})).then(()=>{
+                local.removeItem(key+".pending");
+            }));
+        },
         setItem(key, value) {
             // Keep a recovery copy until the native write completes, in order per key.
             const pending = key + ".pending";

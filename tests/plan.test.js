@@ -541,3 +541,71 @@ test('backup round trip includes advanced locks and rejects corrupted totals',as
     await assert.rejects(app.importBackup(file));
     assert.equal(asks,1);
 });
+
+test('batch-only scaling preserves portions and limits, changes only applicable measurements',()=>{
+    const p=advanced([{key:'chickenBreast',method:'Grill',lock:144,cooked:true},{key:'whiteRice',min:10,max:120}],{calories:605});
+    p.actual.chickenBreast=587;
+    const q=app.adjustPlan(p,7,{calories:605},{});
+    close(q.items[0].raw,200);close(q.items[1].raw,100);
+    close(app.batchTotals(q).calories,4235);
+    assert.equal(q.actual.chickenBreast,undefined);
+    assert.equal(p.actual.chickenBreast,587);
+    const edited=app.adjustPlan(p,4,{calories:641.5},{});
+    close(edited.items[1].raw,110);close(edited.items[0].cooked,144);
+    assert.equal(edited.actual.chickenBreast,587);
+    assert.throws(()=>app.adjustPlan(p,101,p.inputs.targets,{}));
+});
+test('simple quick changes retain methods and honor owned protein',()=>{
+    const p=plan({mode:'owned',owned:600,carbs:'whiteRice',calories:605,proteinGoal:52.13});
+    p.items[0].method='Bake';
+    const q=app.adjustPlan(p,2,{calories:970,protein:59.26},{});
+    close(q.items[0].cooked,150);close(q.leftover,200);
+    assert.throws(()=>app.adjustPlan(p,4,app.planGoals(p),{}),/owned/);
+});
+
+test('label scanner distinguishes decimals, fractions, missing and ambiguous columns',()=>{
+    assert.equal(app.labelValues('Serving size 1/2 cup (12,5g)\nProtein 2,5g').serving,12.5);
+    assert.equal(app.labelValues('Protein 2,5g').protein,2.5);
+    for(const text of ['Serving size 1/2 g','Serving size -12 g','Serving size 2 mg','Calories 2,000','Protein 2g 4g','Calories 30\nCalories 60'])
+        assert.deepEqual({...app.labelValues(text)},{});
+});
+
+test('independent chicken and rice equations recover the plate and edible batch',()=>{
+    for (const x of [50,125,200,325]) for(const y of [10,40,100,170]) {
+        const calories=1.2*x+3.65*y, protein=.225*x+.0713*y;
+        const p=advanced([{key:'chickenBreast'},{key:'whiteRice'}],{calories,protein});
+        close(p.items[0].raw,x); close(p.items[1].raw,y);
+        close(p.totals.carbs,.7995*y); close(p.totals.fat,.0262*x+.0066*y);
+        close(p.items[0].cooked,.72*x);
+        close(app.shoppingSummary([p],{chickenBreast:4,whiteRice:1}).cost,4*(4*x+y)/453.59237);
+    }
+});
+
+test('quantity-specific shopping override expires when required batch changes',()=>{
+    const p=advanced([{key:'potatoes',lock:200}],{calories:500});
+    const edits={potatoes:{base:800,buy:100,owned:50}};
+    assert.equal(app.shoppingSummary([p],{},edits).items[0].needed,100);
+    assert.equal(app.shoppingSummary([{...p,meals:5}],{},edits).items[0].needed,950);
+    assert.throws(()=>app.advancedPlan({meals:1,pantryOnly:true,targets:{calories:300},rows:[{key:'potatoes',stock:120,max:Infinity}]}));
+    assert.deepEqual({...app.methods('egg',{name:'Whole chicken eggs',weightBasis:'raw'})},{});
+});
+
+test('backup rejects conflicting locks and rolls back a partial import byte for byte',async()=>{
+    const p=advanced([{key:'chickenBreast',lock:125}]);
+    p.inputs.mode='advanced';
+    const data={app:'MacroPrep',version:1,saved:[p],custom:[],settings:{prices:{},units:'g',theme:'system'},
+        checked:{},library:{favorites:[],counts:{},recent:[]},prep:null,session:{history:[],combinedIds:[]},cart:{}};
+    assert.ok(app.validBackup(data));
+    p.inputs.rows[0].lock=130;
+    assert.ok(!app.validBackup(data));
+    p.inputs.rows[0].lock=125;
+    const disk=new Map([['macroprep.saved','[  ]']]);
+    const old=app.confirm;
+    app.confirm=()=>true;
+    app.macroStorage={getItem:k=>disk.get(k),removeItem:k=>disk.delete(k),
+        setItem(k,v){if(k==='macroprep.settings')throw Error('full'); disk.set(k,v);},async flush(){}};
+    try {
+        await assert.rejects(app.importBackup({text:async()=>JSON.stringify(data),size:100}),/Restore failed/);
+        assert.deepEqual([...disk],[['macroprep.saved','[  ]']]);
+    } finally {delete app.macroStorage;app.confirm=old;}
+});

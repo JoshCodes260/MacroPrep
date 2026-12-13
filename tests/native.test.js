@@ -67,3 +67,13 @@ test('native session, prep and cart survive a browser cache reset',async()=>{
     const next=await f.start();
     for(const key of ['session','prep','cart','tutorial','library']) assert.equal(next.getItem('macroprep.'+key),'{"value":2}');
 });
+
+test('damaged pending JSON retains a recovery copy and uses intact native data',async()=>{
+    const f=fixture();
+    f.disk.set('macroprep.saved','[1]');
+    f.web.set('macroprep.saved.pending','{');
+    const store=await f.start();
+    assert.equal(store.getItem('macroprep.saved'),'[1]');
+    assert.equal(f.web.get('macroprep.saved.damaged'),'{');
+    assert.equal(f.warnings.length,1);
+});

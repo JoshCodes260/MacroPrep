@@ -64,10 +64,12 @@ function refreshCatalog() {
         else if (previous && previous !== "none") $(target).value = group === "fats" ? "none" : "";
     }
     $("vegetables").options[0].text = "Add fruit, vegetables, sauces…";
-    const drafts = [...$("prices").querySelectorAll("input")].map(field => [field.id, field.value]);
-    renderPrices();
-    filterPrices();
-    for (const [key, value] of drafts) if ($(key)) $(key).value = value;
+    if ($("prices").childElementCount) {
+        const drafts = [...$("prices").querySelectorAll("input")].map(field => [field.id, field.value]);
+        renderPrices();
+        filterPrices();
+        for (const [key, value] of drafts) if ($(key)) $(key).value = value;
+    }
     updateFields();
     showMatches();
     $("customList").innerHTML = custom.map(label => `
@@ -101,6 +103,7 @@ function editLabel(label) {
 function saveLabel(event) {
     event.preventDefault();
     const form = event.currentTarget;
+    if (!$("review").hidden && !$("reviewCheck").checked) return;
     const label = {key: form.dataset.key || "custom_" + id()};
     for (const field of labelFields) {
         const value = form.elements.namedItem(field).value.trim();
@@ -146,6 +149,9 @@ function setupIngredients(database) {
     $("vegetables").onchange = event => {
         addVegetable(event.target.value);
         event.target.value = "none";
+    };
+    $("priceGroup").ontoggle = () => {
+        if ($("priceGroup").open && !$("prices").childElementCount) renderPrices();
     };
     $("priceSearch").oninput = filterPrices;
     $("ingredientSearch").oninput = showMatches;
@@ -274,9 +280,13 @@ function ingredientDetails(item) {
     const n = breakdown(item);
     const source = item.food.custom ? "User-entered label" :
         Number.isInteger(item.food.fdcId) ? "USDA · " + item.food.fdcId : "Saved nutrition";
+    const evidence = item.food.yieldEvidence;
+    const yieldNote = item.food.custom ? "Label yield set by you" :
+        item.method ? "Method estimate" : evidence === "direct" ? "Published yield estimate" :
+        evidence === "assumption" ? "Weight as entered" : item.cooked == null ? "Measure cooked batch" : "Estimated yield";
     return `<details class="nutrition">
         <summary>${esc(item.food.name)} · ${fmt(n.calories)} kcal</summary>
-        <p class="muted">${source} · ${fmt(item.raw)} g · ${esc(item.food.weightBasis || "as entered")}</p>
+        <p class="muted">${source} · ${fmt(item.raw)} g · ${esc(item.food.weightBasis || "as entered")} · ${yieldNote}</p>
         <p>Protein ${fmt(n.protein)} g · Carbs ${fmt(n.carbs)} g · Fat ${fmt(n.fat)} g</p>
     </details>`;
 }
@@ -287,6 +297,9 @@ function labelChanged(item, inputs) {
     const label = custom.find(entry => entry.key === item.key);
     if (!label) return true;
     const latest = foods[label.category][item.key];
+    if (inputs?.mode==="advanced") return !inputs.rows.some(r=>r.key===item.key) ||
+        latest.name!==item.food.name || latest.cookingYield!==item.food.cookingYield ||
+        nutrients.some(k=>latest[k]!==item.food[k]);
     const field = {proteins: "protein", carbs: "carbs", fats: "fat"}[label.category];
     const sameGroup = field ? inputs?.[field] === item.key :
         Array.isArray(inputs?.vegetables) && inputs.vegetables.some(row => row?.key === item.key);
@@ -334,18 +347,20 @@ function preview(food) {
 
 // Conservative single-column English labels. Never infer grams from volume.
 function labelValues(text) {
-    if (/amount per container|per 100\s*g/i.test(text)) return {};
+    if (/per\s+(?:container|100\s*g)|^.*\d\s*g\b.*\d\s*g\b/im.test(text)) return {};
     const values={};
     const rules={
-        serving:/serving size[^\n]{0,55}?\b(\d+(?:\.\d+)?)\s*g\b/i,
-        calories:/^\s*calories\s*[: ]?\s*(\d+(?:\.\d+)?)\s*(?:kcal)?\s*$/im,
-        protein:/^\s*protein\s*(\d+(?:\.\d+)?)\s*g\b/im,
-        carbs:/^\s*total carbohydrate[s]?\s*(\d+(?:\.\d+)?)\s*g\b/im,
-        fat:/^\s*total fat\s*(\d+(?:\.\d+)?)\s*g\b/im
+        serving:/^serving size(?:\s*:?\s*|\s+[^()]*\()(\d+(?:[.,]\d{1,2})?)\s*g\b\)?$/i,
+        calories:/^calories\s*:?\s*(\d+(?:[.,]\d{1,2})?)\s*(?:kcal)?$/i,
+        protein:/^protein\s*(\d+(?:[.,]\d{1,2})?)\s*g\b/i,
+        carbs:/^total carbohydrates?\s*(\d+(?:[.,]\d{1,2})?)\s*g\b/i,
+        fat:/^total fat\s*(\d+(?:[.,]\d{1,2})?)\s*g\b/i
     };
+    const lines=text.split(/\r?\n/).map(line=>line.trim());
     for (const [k,rule] of Object.entries(rules)) {
-        const match=text.match(rule);
-        if(match) values[k]=Number(match[1]);
+        const matches=lines.map(line=>line.match(rule)).filter(Boolean);
+        if(matches.length>1) return {};
+        if(matches.length) values[k]=Number(matches[0][1].replace(",","."));
     }
     return values;
 }
@@ -377,6 +392,7 @@ function setupScanner() {
             }
             editLabel(fields);
             $("review").hidden=false;
+            $("reviewCheck").checked=false;
             $("reviewCheck").required=true;
             $("labelError").textContent="Check each value against one serving. Fill in missing fields.";
         } catch {
