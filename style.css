@@ -14,6 +14,7 @@
     --orange: #ffb479;
     --blue: #8abfff;
     --purple: #c0a6ff;
+    --safe-top: env(safe-area-inset-top, 0px);
     --inset: env(safe-area-inset-bottom, 0px);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
     font-size: 100%;
@@ -37,14 +38,28 @@ body.light {
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 [hidden], :is(#message,#labelError,#labelStatus,#exportStatus):empty { display: none !important; }
+/* Only page content scrolls. The safe area and tab bar keep their own space. */
+html { overflow: hidden; }
 body {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    padding-top: var(--safe-top);
+    overflow: hidden;
     margin: 0;
     background: var(--bg);
     color: var(--text);
     line-height: 1.45;
-    min-height: 100vh;
+
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
+}
+#pageScroll {
+    min-width: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scroll-padding-block: 16px;
 }
 header, main {
     max-width: 640px;
@@ -52,8 +67,8 @@ header, main {
     padding-left: max(18px, env(safe-area-inset-left));
     padding-right: max(18px, env(safe-area-inset-right));
 }
-header { padding-top: calc(19px + env(safe-area-inset-top)); }
-main { padding-bottom: calc(106px + var(--inset)); }
+header { padding-top: 19px; }
+main { padding-bottom: 36px; }
 svg {
     width: 21px; height: 21px; flex: none;
     stroke: currentColor; fill: none; stroke-width: 1.8;
@@ -126,7 +141,7 @@ input[type=checkbox]:checked::before {
 }
 :focus-visible, .segments input:focus-visible + span { outline: 3px solid var(--green); outline-offset: 2px; }
 h2:focus, #results:focus { outline: none; }
-* { scroll-margin-block: 16px calc(96px + var(--inset)); }
+
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; }
 #message, #labelError {
     border-left: 3px solid var(--red); padding: 12px; margin: 14px 0;
@@ -218,7 +233,7 @@ h2:focus, #results:focus { outline: none; }
 .savedCard .danger { flex: 0 0 46px; padding: 0; }
 .savedCard .actions button:not(.danger) { flex: 1 1 0; padding-inline: 4px; }
 .savedCard .muted { margin: 4px 0; }
-#combine { margin-bottom: 12px; position: sticky; top: env(safe-area-inset-top); z-index: 1; }
+#combine { margin-bottom: 12px; position: sticky; top: 0; z-index: 1; }
 #combine:disabled { background: var(--surface); font-size: .86rem; }
 details, .customItem, #labelForm { border-top: 1px solid var(--line); margin-top: 10px; }
 summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 6px 0; gap: 12px; font-size: .94rem; font-weight: 600; cursor: pointer; list-style: none; }
@@ -245,7 +260,7 @@ li { margin-bottom: 10px; }
 
 /* Tab bar and motion */
 nav {
-    position: fixed; inset: auto 0 0; z-index: 3; display: flex; justify-content: center;
+    position: relative; z-index: 3; display: flex; justify-content: center;
     background: var(--surface);
     background: color-mix(in srgb,var(--surface) 92%,transparent);
     -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
@@ -265,7 +280,10 @@ nav .active svg { stroke-width: 2.1; fill: color-mix(in srgb,var(--green) 15%,tr
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 @media (max-width: 360px) {
-    header, main { padding-inline: 12px; }
+    header, main {
+        padding-left: max(12px, env(safe-area-inset-left));
+        padding-right: max(12px, env(safe-area-inset-right));
+    }
     .panel:not(.choices,.goals) { padding: 13px; }
     .macro-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
     .macro-card small { display: inline; }

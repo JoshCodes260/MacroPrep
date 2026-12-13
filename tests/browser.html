@@ -29,12 +29,22 @@ async function run(html, width, theme) {
         for (let i=0; i<100 && get("#generate").disabled; i++) {
             await new Promise(resolve=>setTimeout(resolve,30));
         }
+        // Simulate an iPhone sensor housing and home indicator inside the iframe.
+        const root = frame.contentDocument.documentElement;
+        root.style.setProperty("--safe-top", "59px");
+        root.style.setProperty("--inset", "34px");
         check(!get("#generate").disabled, "Food database failed to load");
     }
     frame.memory = memory;
     const get = selector => frame.contentDocument.querySelector(selector);
     const all = selector => [...frame.contentDocument.querySelectorAll(selector)];
     function fits(name) {
+        const area = get("#pageScroll");
+        const rect = area.getBoundingClientRect();
+        const nav = get("nav").getBoundingClientRect();
+        check(rect.top >= 59 && rect.bottom <= nav.top + 0.5, name + " unsafe scroll bounds");
+        check(get("nav button").getBoundingClientRect().bottom <= 680 - 34, name + " home indicator");
+        check(area.scrollWidth <= area.clientWidth, name + " content overflow");
         check(frame.contentDocument.documentElement.scrollWidth <= width, name + " overflow at " + width);
     }
     function page(name) { get('[data-page="'+name+'"]').click(); fits(name); }
@@ -144,6 +154,22 @@ async function run(html, width, theme) {
     get("#generate").click();
     check(all(".nutrition").length===6,"Fruit, sauce and cheese alongside vegetables");
     fits("expanded ingredients");
+    function checkResults() {
+        const top = get("#results").getBoundingClientRect().top;
+        check(top >= 59 && top < get("nav").getBoundingClientRect().top, "Results outside safe area");
+        check(!get("#results").textContent.includes("Weigh batch"), "Missing estimate");
+    }
+    checkResults();
+    const rice = get("#actual-fdc2058567");
+    rice.closest("details").open = true;
+    rice.value = String(Number(get("#meals").value) * 123);
+    get("#actualApply").click();
+    checkResults();
+    check(get("#results").textContent.includes("123.0 g measured"), "Measured portion");
+    const pageArea = get("#pageScroll");
+    pageArea.scrollTop = pageArea.scrollHeight;
+    check(get("#savePlan").getBoundingClientRect().bottom <= get("nav").getBoundingClientRect().top,
+        "Bottom controls covered");
     get("#savePlan").click();
     page("settings");
     get("#priceGroup").open = true;
@@ -163,6 +189,9 @@ async function run(html, width, theme) {
     get("#savePlan").click();
     const plans = JSON.parse(memory.get("macroprep.saved"));
     const old = plans[0].items.find(item => item.key === "fdc170686");
+    const previous = plans[0].items.find(item => item.key === "fdc2660645");
+    previous.food.cookingYield = previous.cooked = null;
+    previous.food.yieldEvidence = "unverified";
     check(old.food.weightBasis === "cooked", "Cooked grain search");
     old.food.weightBasis = "dry";
     old.food.instructions = "Weigh dry.";
@@ -173,6 +202,7 @@ async function run(html, width, theme) {
     get("[data-open]").click();
     check(get("#results").textContent.includes("g · cooked") &&
         !get("#results").textContent.includes("Weigh dry."), "Old buckwheat basis corrected");
+    checkResults();
     frame.remove();
 }
 

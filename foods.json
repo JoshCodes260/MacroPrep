@@ -413,7 +413,7 @@
       "protein": 23.66,
       "carbs": 0.14,
       "fat": 1.48,
-      "cookingYield": null,
+      "cookingYield": 0.7,
       "instructions": "Weigh edible meat without bones. Roast pieces or brown ground poultry. Check for 165°F (74°C) with a thermometer.",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -426,9 +426,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Roasted edible meat. USDA boneless turkey with skin used as a proxy across cuts and trims.",
+        "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section1_MeatsAndMeatAlternatesYieldTable.pdf"
       },
       "subcategory": "Poultry",
       "aliases": [
@@ -442,7 +442,7 @@
       "protein": 21.28,
       "carbs": 0.15,
       "fat": 2.5,
-      "cookingYield": null,
+      "cookingYield": 0.7,
       "instructions": "Weigh edible meat without bones. Roast pieces or brown ground poultry. Check for 165°F (74°C) with a thermometer.",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -455,9 +455,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Roasted edible meat. USDA boneless turkey with skin used as a proxy across cuts and trims.",
+        "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section1_MeatsAndMeatAlternatesYieldTable.pdf"
       },
       "subcategory": "Poultry",
       "aliases": [
@@ -471,7 +471,7 @@
       "protein": 23.66,
       "carbs": 0.14,
       "fat": 1.48,
-      "cookingYield": null,
+      "cookingYield": 0.7,
       "instructions": "Weigh edible meat without bones. Roast pieces or brown ground poultry. Check for 165°F (74°C) with a thermometer.",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -484,9 +484,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Roasted edible meat. USDA boneless turkey with skin used as a proxy across cuts and trims.",
+        "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section1_MeatsAndMeatAlternatesYieldTable.pdf"
       },
       "subcategory": "Poultry",
       "aliases": [
@@ -500,7 +500,7 @@
       "protein": 19.53,
       "carbs": 0.05,
       "fat": 13.79,
-      "cookingYield": null,
+      "cookingYield": 0.7,
       "instructions": "Weigh edible meat without bones. Roast pieces or brown ground poultry. Check for 165°F (74°C) with a thermometer.",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -513,9 +513,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Roasted edible meat. USDA boneless turkey with skin used as a proxy across cuts and trims.",
+        "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section1_MeatsAndMeatAlternatesYieldTable.pdf"
       },
       "subcategory": "Poultry",
       "aliases": [
@@ -647,7 +647,7 @@
       "protein": 18.28,
       "carbs": 0.94,
       "fat": 5.95,
-      "cookingYield": null,
+      "cookingYield": 0.7,
       "instructions": "Weigh edible meat without bones. Roast pieces or brown ground poultry. Check for 165°F (74°C) with a thermometer.",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -660,8 +660,8 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
+        "evidence": "estimated",
+        "basis": "Roasted skinless duck, allowing 30% loss from moisture and rendered fat.",
         "source": null
       },
       "subcategory": "Poultry",
@@ -1202,7 +1202,7 @@
       "protein": 23.37,
       "carbs": 0.0,
       "fat": 3.04,
-      "cookingYield": null,
+      "cookingYield": 0.81,
       "instructions": "Weigh trimmed lean meat without bones. Grill or roast to at least 145°F (63°C) and rest 3 minutes. Braise tougher cuts until tender.",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -1215,9 +1215,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Roasted eye of round, roast used for steak. USDA NDB 23598, cut and trimming may vary. Weigh edible portions without bones.",
+        "source": "https://www.ars.usda.gov/ARSUserFiles/80400525/data/retn/usda_cookingyields_meatpoultry.pdf"
       },
       "subcategory": "Beef cuts",
       "aliases": [],
@@ -1283,7 +1283,7 @@
       "protein": 21.38,
       "carbs": 0.0,
       "fat": 5.36,
-      "cookingYield": null,
+      "cookingYield": 0.84,
       "instructions": "Weigh trimmed lean meat without bones. Grill or roast to at least 145°F (63°C) and rest 3 minutes. Braise tougher cuts until tender.",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -1296,9 +1296,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Grilled sirloin cap, using roasted tri-tip. USDA NDB 13985, cut and trimming may vary. Weigh edible portions without bones.",
+        "source": "https://www.ars.usda.gov/ARSUserFiles/80400525/data/retn/usda_cookingyields_meatpoultry.pdf"
       },
       "subcategory": "Beef cuts",
       "aliases": [
@@ -1393,7 +1393,7 @@
       "protein": 21.75,
       "carbs": 0.0,
       "fat": 3.85,
-      "cookingYield": null,
+      "cookingYield": 0.64,
       "instructions": "Weigh trimmed lean meat without bones. Grill or roast to at least 145°F (63°C) and rest 3 minutes. Braise tougher cuts until tender.",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -1406,9 +1406,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Braised beef shank, using braised chuck. USDA NDB 13285, cut and trimming may vary. Weigh edible portions without bones.",
+        "source": "https://www.ars.usda.gov/ARSUserFiles/80400525/data/retn/usda_cookingyields_meatpoultry.pdf"
       },
       "subcategory": "Beef cuts",
       "aliases": [],
@@ -1420,7 +1420,7 @@
       "protein": 22.13,
       "carbs": 0.0,
       "fat": 7.39,
-      "cookingYield": null,
+      "cookingYield": 0.82,
       "instructions": "Weigh trimmed lean meat without bones. Grill or roast to at least 145°F (63°C) and rest 3 minutes. Braise tougher cuts until tender.",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -1433,9 +1433,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Grilled porterhouse, using grilled top loin. USDA NDB 23606, cut and trimming may vary. Weigh edible portions without bones.",
+        "source": "https://www.ars.usda.gov/ARSUserFiles/80400525/data/retn/usda_cookingyields_meatpoultry.pdf"
       },
       "subcategory": "Beef cuts",
       "aliases": [],
@@ -1677,7 +1677,7 @@
       "protein": 21.8,
       "carbs": 0.0,
       "fat": 6.48,
-      "cookingYield": null,
+      "cookingYield": 0.76,
       "instructions": "Weigh without bones. Roast or braise to at least 145°F (63°C) and rest 3 minutes.",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -1690,9 +1690,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Braised center rib chop. USDA NDB 10049, cut and trimming may vary. Weigh edible portions without bones.",
+        "source": "https://www.ars.usda.gov/ARSUserFiles/80400525/data/retn/usda_cookingyields_meatpoultry.pdf"
       },
       "subcategory": "Pork",
       "aliases": [],
@@ -1760,7 +1760,7 @@
       "protein": 19.55,
       "carbs": 0.0,
       "fat": 7.14,
-      "cookingYield": null,
+      "cookingYield": 0.65,
       "instructions": "Weigh without bones. Roast or braise to at least 145°F (63°C) and rest 3 minutes.",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -1773,9 +1773,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Braised shoulder blade. USDA NDB 10085, cut and trimming may vary. Weigh edible portions without bones.",
+        "source": "https://www.ars.usda.gov/ARSUserFiles/80400525/data/retn/usda_cookingyields_meatpoultry.pdf"
       },
       "subcategory": "Pork",
       "aliases": [],
@@ -1787,7 +1787,7 @@
       "protein": 21.43,
       "carbs": 0.0,
       "fat": 5.66,
-      "cookingYield": null,
+      "cookingYield": 0.75,
       "instructions": "Weigh without bones. Roast or braise to at least 145°F (63°C) and rest 3 minutes.",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -1800,9 +1800,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Roasted loin, using center rib roast. USDA NDB 10047, cut and trimming may vary. Weigh edible portions without bones.",
+        "source": "https://www.ars.usda.gov/ARSUserFiles/80400525/data/retn/usda_cookingyields_meatpoultry.pdf"
       },
       "subcategory": "Pork",
       "aliases": [],
@@ -1814,7 +1814,7 @@
       "protein": 20.48,
       "carbs": 0.0,
       "fat": 5.41,
-      "cookingYield": null,
+      "cookingYield": 0.75,
       "instructions": "Weigh without bones. Roast or braise to at least 145°F (63°C) and rest 3 minutes.",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -1827,8 +1827,8 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
+        "evidence": "estimated",
+        "basis": "Roasted lean pork leg, allowing 25% moisture loss.",
         "source": null
       },
       "subcategory": "Pork",
@@ -1843,7 +1843,7 @@
       "protein": 9.34,
       "carbs": 0.0,
       "fat": 53.01,
-      "cookingYield": null,
+      "cookingYield": 0.6,
       "instructions": "Weigh without bones. Roast or braise to at least 145°F (63°C) and rest 3 minutes.",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -1856,8 +1856,8 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
+        "evidence": "estimated",
+        "basis": "Slow-roasted belly, allowing 40% loss including discarded fat.",
         "source": null
       },
       "subcategory": "Pork",
@@ -1870,7 +1870,7 @@
       "protein": 15.47,
       "carbs": 0.0,
       "fat": 23.4,
-      "cookingYield": null,
+      "cookingYield": 0.76,
       "instructions": "Weigh without bones. Roast or braise to at least 145°F (63°C) and rest 3 minutes.",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -1883,9 +1883,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Roasted spareribs. USDA NDB 10940, cut and trimming may vary. Weigh edible portions without bones.",
+        "source": "https://www.ars.usda.gov/ARSUserFiles/80400525/data/retn/usda_cookingyields_meatpoultry.pdf"
       },
       "subcategory": "Pork",
       "aliases": [],
@@ -1897,7 +1897,7 @@
       "protein": 19.07,
       "carbs": 0.0,
       "fat": 16.33,
-      "cookingYield": null,
+      "cookingYield": 0.82,
       "instructions": "Weigh without bones. Roast or braise to at least 145°F (63°C) and rest 3 minutes.",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -1910,9 +1910,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Roasted back ribs. USDA NDB 10193, cut and trimming may vary. Weigh edible portions without bones.",
+        "source": "https://www.ars.usda.gov/ARSUserFiles/80400525/data/retn/usda_cookingyields_meatpoultry.pdf"
       },
       "subcategory": "Pork",
       "aliases": [],
@@ -1924,7 +1924,7 @@
       "protein": 16.56,
       "carbs": 0.0,
       "fat": 23.41,
-      "cookingYield": null,
+      "cookingYield": 0.67,
       "instructions": "Brown in a skillet to 160°F (71°C) using a thermometer. Drain before portioning.",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -1937,9 +1937,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Pan-browned and drained, using medium-fat beef crumbles NDB 23575.",
+        "source": "https://www.ars.usda.gov/ARSUserFiles/80400525/data/retn/usda_cookingyields_meatpoultry.pdf"
       },
       "subcategory": "Lamb & game",
       "aliases": [],
@@ -1951,7 +1951,7 @@
       "protein": 18.67,
       "carbs": 0.0,
       "fat": 15.93,
-      "cookingYield": null,
+      "cookingYield": 0.69,
       "instructions": "Brown in a skillet to 160°F (71°C) using a thermometer. Drain before portioning.",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -1964,9 +1964,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Pan-browned and drained, using lean beef crumbles NDB 23565.",
+        "source": "https://www.ars.usda.gov/ARSUserFiles/80400525/data/retn/usda_cookingyields_meatpoultry.pdf"
       },
       "subcategory": "Lamb & game",
       "aliases": [
@@ -1980,7 +1980,7 @@
       "protein": 21.78,
       "carbs": 0.0,
       "fat": 7.13,
-      "cookingYield": null,
+      "cookingYield": 0.69,
       "instructions": "Brown in a skillet to 160°F (71°C) using a thermometer. Drain before portioning.",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -1993,9 +1993,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Pan-browned and drained, using lean beef crumbles NDB 23565.",
+        "source": "https://www.ars.usda.gov/ARSUserFiles/80400525/data/retn/usda_cookingyields_meatpoultry.pdf"
       },
       "subcategory": "Lamb & game",
       "aliases": [
@@ -2009,7 +2009,7 @@
       "protein": 21.76,
       "carbs": 0.0,
       "fat": 8.82,
-      "cookingYield": null,
+      "cookingYield": 0.69,
       "instructions": "Brown in a skillet to 160°F (71°C) using a thermometer. Drain before portioning.",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -2022,9 +2022,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Pan-browned and drained, using lean beef crumbles NDB 23565.",
+        "source": "https://www.ars.usda.gov/ARSUserFiles/80400525/data/retn/usda_cookingyields_meatpoultry.pdf"
       },
       "subcategory": "Lamb & game",
       "aliases": [],
@@ -2036,7 +2036,7 @@
       "protein": 18.58,
       "carbs": 0.0,
       "fat": 13.06,
-      "cookingYield": null,
+      "cookingYield": 0.69,
       "instructions": "Brown in a skillet to 160°F (71°C) using a thermometer. Drain before portioning.",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -2049,9 +2049,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Pan-browned and drained, using lean beef crumbles NDB 23565.",
+        "source": "https://www.ars.usda.gov/ARSUserFiles/80400525/data/retn/usda_cookingyields_meatpoultry.pdf"
       },
       "subcategory": "Lamb & game",
       "aliases": [],
@@ -2858,7 +2858,7 @@
       "protein": 20.1,
       "carbs": 0.0,
       "fat": 0.51,
-      "cookingYield": null,
+      "cookingYield": 0.72,
       "instructions": "Weigh the meat without shells. Cook until the flesh is firm, pearly and opaque.",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -2871,9 +2871,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Cooked peeled shrimp, using USDA medium 60/70 count per pound.",
+        "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section1_MeatsAndMeatAlternatesYieldTable.pdf"
       },
       "subcategory": "Shellfish",
       "aliases": [
@@ -2887,7 +2887,7 @@
       "protein": 17.41,
       "carbs": 0.74,
       "fat": 0.97,
-      "cookingYield": null,
+      "cookingYield": 0.8,
       "instructions": "Weigh the meat without shells. Cook until the flesh is firm, pearly and opaque.",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -2900,8 +2900,8 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
+        "evidence": "estimated",
+        "basis": "Steamed meat without shells. Allow 20% moisture loss.",
         "source": null
       },
       "subcategory": "Shellfish",
@@ -2914,7 +2914,7 @@
       "protein": 18.06,
       "carbs": 0.04,
       "fat": 1.08,
-      "cookingYield": null,
+      "cookingYield": 0.8,
       "instructions": "Weigh the meat without shells. Cook until the flesh is firm, pearly and opaque.",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -2927,8 +2927,8 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
+        "evidence": "estimated",
+        "basis": "Steamed meat without shells. Allow 20% moisture loss.",
         "source": null
       },
       "subcategory": "Shellfish",
@@ -2941,7 +2941,7 @@
       "protein": 15.97,
       "carbs": 0.0,
       "fat": 0.95,
-      "cookingYield": null,
+      "cookingYield": 0.8,
       "instructions": "Weigh the meat without shells. Cook until the flesh is firm, pearly and opaque.",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -2954,8 +2954,8 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
+        "evidence": "estimated",
+        "basis": "Steamed meat without shells. Allow 20% moisture loss.",
         "source": null
       },
       "subcategory": "Shellfish",
@@ -2970,7 +2970,7 @@
       "protein": 16.52,
       "carbs": 0.0,
       "fat": 0.75,
-      "cookingYield": null,
+      "cookingYield": 0.8,
       "instructions": "Weigh the meat without shells. Cook until the flesh is firm, pearly and opaque.",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -2983,8 +2983,8 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
+        "evidence": "estimated",
+        "basis": "Steamed meat without shells. Allow 20% moisture loss.",
         "source": null
       },
       "subcategory": "Shellfish",
@@ -2997,7 +2997,7 @@
       "protein": 12.06,
       "carbs": 3.18,
       "fat": 0.49,
-      "cookingYield": null,
+      "cookingYield": 0.53,
       "instructions": "Weigh the meat without shells. Cook until the flesh is firm, pearly and opaque.",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -3010,9 +3010,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Cooked scallop meat, using frozen scallops as a proxy for raw.",
+        "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section1_MeatsAndMeatAlternatesYieldTable.pdf"
       },
       "subcategory": "Shellfish",
       "aliases": [],
@@ -3024,7 +3024,7 @@
       "protein": 14.67,
       "carbs": 3.57,
       "fat": 0.96,
-      "cookingYield": null,
+      "cookingYield": 0.7,
       "instructions": "Weigh edible meat only. For shell-on shellfish, cook until shells open and discard any that stay closed. Follow package cooking directions for shucked meat.",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -3037,8 +3037,8 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
+        "evidence": "estimated",
+        "basis": "Steamed and drained shellfish meat, excluding shells and liquor. Allow 30% loss.",
         "source": null
       },
       "subcategory": "Shellfish",
@@ -3051,7 +3051,7 @@
       "protein": 11.9,
       "carbs": 3.69,
       "fat": 2.24,
-      "cookingYield": null,
+      "cookingYield": 0.7,
       "instructions": "Weigh edible meat only. For shell-on shellfish, cook until shells open and discard any that stay closed. Follow package cooking directions for shucked meat.",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -3064,8 +3064,8 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
+        "evidence": "estimated",
+        "basis": "Steamed and drained shellfish meat, excluding shells and liquor. Allow 30% loss.",
         "source": null
       },
       "subcategory": "Shellfish",
@@ -3078,7 +3078,7 @@
       "protein": 9.45,
       "carbs": 4.95,
       "fat": 2.3,
-      "cookingYield": null,
+      "cookingYield": 0.7,
       "instructions": "Weigh edible meat only. For shell-on shellfish, cook until shells open and discard any that stay closed. Follow package cooking directions for shucked meat.",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -3091,8 +3091,8 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
+        "evidence": "estimated",
+        "basis": "Steamed and drained shellfish meat, excluding shells and liquor. Allow 30% loss.",
         "source": null
       },
       "subcategory": "Shellfish",
@@ -3423,7 +3423,7 @@
       "protein": 12.56,
       "carbs": 0.72,
       "fat": 9.51,
-      "cookingYield": null,
+      "cookingYield": 0.9,
       "instructions": "Weigh without shell. Cook whites and yolks until firm. Cook egg dishes to 160°F (71°C).",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -3436,8 +3436,8 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
+        "evidence": "estimated",
+        "basis": "Gently scrambled without added liquid. Allow 10% evaporation.",
         "source": null
       },
       "subcategory": "Eggs",
@@ -3450,7 +3450,7 @@
       "protein": 10.9,
       "carbs": 0.73,
       "fat": 0.17,
-      "cookingYield": null,
+      "cookingYield": 0.9,
       "instructions": "Weigh without shell. Cook whites and yolks until firm. Cook egg dishes to 160°F (71°C).",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -3463,8 +3463,8 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
+        "evidence": "estimated",
+        "basis": "Gently scrambled without added liquid. Allow 10% evaporation.",
         "source": null
       },
       "subcategory": "Eggs",
@@ -3479,7 +3479,7 @@
       "protein": 15.86,
       "carbs": 3.59,
       "fat": 26.54,
-      "cookingYield": null,
+      "cookingYield": 0.95,
       "instructions": "Weigh without shell. Cook whites and yolks until firm. Cook egg dishes to 160°F (71°C).",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -3492,8 +3492,8 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
+        "evidence": "estimated",
+        "basis": "Gently cooked yolks, allowing 5% evaporation.",
         "source": null
       },
       "subcategory": "Eggs",
@@ -3777,7 +3777,7 @@
       "protein": 9.98,
       "carbs": 1.18,
       "fat": 5.26,
-      "cookingYield": null,
+      "cookingYield": 0.9,
       "instructions": "Weigh before cooking. Follow the package preparation and cooking instructions.",
       "weightBasis": "as sold",
       "nutritionSource": {
@@ -3790,8 +3790,8 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
+        "evidence": "estimated",
+        "basis": "Lightly pan-seared without extra liquid. Allow 10% moisture loss.",
         "source": null
       },
       "subcategory": "Plant proteins",
@@ -3803,7 +3803,7 @@
       "protein": 7.17,
       "carbs": 1.18,
       "fat": 3.69,
-      "cookingYield": null,
+      "cookingYield": 0.95,
       "instructions": "Weigh before cooking. Follow the package preparation and cooking instructions.",
       "weightBasis": "as sold",
       "nutritionSource": {
@@ -3816,8 +3816,8 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
+        "evidence": "estimated",
+        "basis": "Gently heated and drained soft tofu, allowing 5% loss.",
         "source": null
       },
       "subcategory": "Plant proteins",
@@ -3829,7 +3829,7 @@
       "protein": 20.29,
       "carbs": 7.64,
       "fat": 10.8,
-      "cookingYield": null,
+      "cookingYield": 0.9,
       "instructions": "Weigh before cooking. Follow the package preparation and cooking instructions.",
       "weightBasis": "as sold",
       "nutritionSource": {
@@ -3842,8 +3842,8 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
+        "evidence": "estimated",
+        "basis": "Lightly pan-seared without extra liquid. Allow 10% moisture loss.",
         "source": null
       },
       "subcategory": "Plant proteins",
@@ -3940,7 +3940,7 @@
       "protein": 11.22,
       "carbs": 7.61,
       "fat": 4.73,
-      "cookingYield": null,
+      "cookingYield": 0.91,
       "instructions": "Weigh frozen before cooking. Cook thoroughly from frozen according to the package, then drain as needed.",
       "weightBasis": "frozen",
       "nutritionSource": {
@@ -3953,9 +3953,10 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "derived",
+        "basis": "Shelled edamame, cooked and drained, using fresh as a proxy for frozen. 10.7 quarter cups per lb × 155 g per cup ÷ 4 ÷ 453.59237.",
+        "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section1_MeatsAndMeatAlternatesYieldTable.pdf",
+        "cupWeightSource": "https://fdc.nal.usda.gov/food-details/168411/nutrients"
       },
       "subcategory": "Plant proteins",
       "aliases": [
@@ -4301,7 +4302,7 @@
       "protein": 7.57,
       "carbs": 77.2,
       "fat": 3.44,
-      "cookingYield": null,
+      "cookingYield": 2.89,
       "instructions": "Weigh dry. Cook in water using the package ratio and timing. Let stand as directed before portioning.",
       "weightBasis": "dry",
       "nutritionSource": {
@@ -4314,9 +4315,9 @@
         "energyNutrientId": 2048
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Whole grain rice simmered like long-grain brown rice. Proxy based on Regular brown rice. 6.5 cooked cups per dry lb × 202 g/cup (FDC 169704) ÷ 453.59237.",
+        "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section4_GrainsYieldTable.pdf"
       },
       "subcategory": "Rice",
       "aliases": [
@@ -4329,7 +4330,7 @@
       "protein": 8.56,
       "carbs": 76.2,
       "fat": 3.44,
-      "cookingYield": null,
+      "cookingYield": 2.89,
       "instructions": "Weigh dry. Cook in water using the package ratio and timing. Let stand as directed before portioning.",
       "weightBasis": "dry",
       "nutritionSource": {
@@ -4342,9 +4343,9 @@
         "energyNutrientId": 2048
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Whole grain rice simmered like long-grain brown rice. Proxy based on Regular brown rice. 6.5 cooked cups per dry lb × 202 g/cup (FDC 169704) ÷ 453.59237.",
+        "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section4_GrainsYieldTable.pdf"
       },
       "subcategory": "Rice",
       "aliases": []
@@ -4355,7 +4356,7 @@
       "protein": 8.89,
       "carbs": 84.44,
       "fat": 0.0,
-      "cookingYield": null,
+      "cookingYield": 2.61,
       "instructions": "Weigh dry. Cook in water using the package ratio and timing. Let stand as directed before portioning.",
       "weightBasis": "dry",
       "nutritionSource": {
@@ -4370,9 +4371,9 @@
         "owner": "The Kroger Co."
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Simmered like long-grain white rice. Proxy based on Regular enriched rice. 7.5 cooked cups per dry lb × 158 g/cup (FDC 168878) ÷ 453.59237.",
+        "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section4_GrainsYieldTable.pdf"
       },
       "subcategory": "Rice",
       "aliases": []
@@ -4383,7 +4384,7 @@
       "protein": 6.67,
       "carbs": 80.0,
       "fat": 0.0,
-      "cookingYield": null,
+      "cookingYield": 2.61,
       "instructions": "Weigh dry. Cook in water using the package ratio and timing. Let stand as directed before portioning.",
       "weightBasis": "dry",
       "nutritionSource": {
@@ -4398,9 +4399,9 @@
         "owner": "Eastland Food Corporation"
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Simmered like long-grain white rice. Proxy based on Regular enriched rice. 7.5 cooked cups per dry lb × 158 g/cup (FDC 168878) ÷ 453.59237.",
+        "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section4_GrainsYieldTable.pdf"
       },
       "subcategory": "Rice",
       "aliases": []
@@ -4440,7 +4441,7 @@
       "protein": 7.46,
       "carbs": 79.26,
       "fat": 2.08,
-      "cookingYield": null,
+      "cookingYield": 2.37,
       "instructions": "Weigh before boiling. Cook in water according to the package and drain.",
       "weightBasis": "dry",
       "nutritionSource": {
@@ -4453,9 +4454,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Boiled and drained like dry spaghetti. Proxy based on Regular enriched spaghetti pieces boiled 8 minutes, al dente. Nutrition uses generic enriched dry pasta.",
+        "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section4_GrainsYieldTable.pdf"
       },
       "subcategory": "Pasta & noodles",
       "aliases": [
@@ -4578,7 +4579,7 @@
       "protein": 13.35,
       "carbs": 74.81,
       "fat": 1.57,
-      "cookingYield": null,
+      "cookingYield": 2.88,
       "instructions": "Weigh before boiling. Cook in water according to the package and drain.",
       "weightBasis": "dry",
       "nutritionSource": {
@@ -4591,9 +4592,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "derived",
+        "basis": "Boiled and drained pasta. USDA moisture 8.34 to 68.14 g/100 g assuming dry solids retained.",
+        "source": "https://fdc.nal.usda.gov/food-details/168912/nutrients"
       },
       "subcategory": "Pasta & noodles",
       "aliases": []
@@ -4604,7 +4605,7 @@
       "protein": 11.31,
       "carbs": 54.73,
       "fat": 2.3,
-      "cookingYield": null,
+      "cookingYield": 2.19,
       "instructions": "Weigh before boiling. Cook in water according to the package and drain.",
       "weightBasis": "fresh uncooked",
       "nutritionSource": {
@@ -4617,9 +4618,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "derived",
+        "basis": "Boiled and drained pasta. USDA moisture 31 to 68.56 g/100 g assuming dry solids retained.",
+        "source": "https://fdc.nal.usda.gov/food-details/169728/nutrients"
       },
       "subcategory": "Pasta & noodles",
       "aliases": [
@@ -4632,7 +4633,7 @@
       "protein": 11.26,
       "carbs": 55.72,
       "fat": 2.1,
-      "cookingYield": null,
+      "cookingYield": 2.22,
       "instructions": "Weigh before boiling. Cook in water according to the package and drain.",
       "weightBasis": "fresh uncooked",
       "nutritionSource": {
@@ -4645,9 +4646,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "derived",
+        "basis": "Boiled and drained pasta. USDA moisture 30.1 to 68.58 g/100 g assuming dry solids retained.",
+        "source": "https://fdc.nal.usda.gov/food-details/169730/nutrients"
       },
       "subcategory": "Pasta & noodles",
       "aliases": [
@@ -4718,7 +4719,7 @@
       "protein": 16.89,
       "carbs": 66.27,
       "fat": 6.9,
-      "cookingYield": null,
+      "cookingYield": 3,
       "instructions": "Weigh dry. Cook in water using the package ratio and timing. Let stand as directed before portioning.",
       "weightBasis": "dry",
       "nutritionSource": {
@@ -4731,8 +4732,8 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
+        "evidence": "estimated",
+        "basis": "Simmer whole oat groats with about twice their weight in retained water.",
         "source": null
       },
       "subcategory": "Oats & grains",
@@ -4825,7 +4826,7 @@
       "protein": 12.48,
       "carbs": 73.48,
       "fat": 2.3,
-      "cookingYield": null,
+      "cookingYield": 2.88,
       "instructions": "Weigh dry. Cook in water using the package ratio and timing. Let stand as directed before portioning.",
       "weightBasis": "dry",
       "nutritionSource": {
@@ -4838,9 +4839,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Simmered hulled barley, using pearled barley with similar water uptake.",
+        "source": "https://fdc.nal.usda.gov/food-details/170285/nutrients"
       },
       "subcategory": "Oats & grains",
       "aliases": []
@@ -5012,7 +5013,7 @@
       "protein": 10.62,
       "carbs": 72.09,
       "fat": 3.46,
-      "cookingYield": null,
+      "cookingYield": 2.77,
       "instructions": "Weigh dry. Cook in water using the package ratio and timing. Let stand as directed before portioning.",
       "weightBasis": "dry",
       "nutritionSource": {
@@ -5025,9 +5026,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Simmered and drained whole grains, using wheat berries as a proxy.",
+        "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section4_GrainsYieldTable.pdf"
       },
       "subcategory": "Oats & grains",
       "aliases": []
@@ -5038,7 +5039,7 @@
       "protein": 10.34,
       "carbs": 75.86,
       "fat": 1.63,
-      "cookingYield": null,
+      "cookingYield": 2.77,
       "instructions": "Weigh dry. Cook in water using the package ratio and timing. Let stand as directed before portioning.",
       "weightBasis": "dry",
       "nutritionSource": {
@@ -5051,9 +5052,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Simmered and drained whole grains, using wheat berries as a proxy.",
+        "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section4_GrainsYieldTable.pdf"
       },
       "subcategory": "Oats & grains",
       "aliases": []
@@ -5090,7 +5091,7 @@
       "protein": 8.12,
       "carbs": 76.89,
       "fat": 3.59,
-      "cookingYield": null,
+      "cookingYield": 4,
       "instructions": "Weigh dry. Cook in water using the package ratio and timing. Let stand as directed before portioning.",
       "weightBasis": "dry",
       "nutritionSource": {
@@ -5103,8 +5104,8 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
+        "evidence": "estimated",
+        "basis": "Cook as thick porridge with about three times the dry weight in retained water.",
         "source": null
       },
       "subcategory": "Oats & grains",
@@ -5363,7 +5364,7 @@
       "protein": 1.53,
       "carbs": 27.88,
       "fat": 0.17,
-      "cookingYield": null,
+      "cookingYield": 0.82,
       "instructions": "Scrub, weigh the edible portion and bake until tender throughout.",
       "weightBasis": "raw",
       "nutritionSource": {
@@ -5376,9 +5377,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Baked whole, using a skin-on potato as a proxy.",
+        "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section2_VegetablesYieldTable.pdf"
       },
       "subcategory": "Potatoes & roots",
       "aliases": []
@@ -5443,7 +5444,7 @@
       "protein": 2.04,
       "carbs": 17.98,
       "fat": 0.07,
-      "cookingYield": null,
+      "cookingYield": 0.8,
       "instructions": "Weigh frozen before cooking. Cook thoroughly from frozen according to the package, then drain as needed.",
       "weightBasis": "frozen",
       "nutritionSource": {
@@ -5456,8 +5457,8 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
+        "evidence": "estimated",
+        "basis": "Pan-crisped hash browns with about 20% moisture loss, excluding added oil.",
         "source": null
       },
       "subcategory": "Potatoes & roots",
@@ -5469,7 +5470,7 @@
       "protein": 2.56,
       "carbs": 22.22,
       "fat": 7.47,
-      "cookingYield": null,
+      "cookingYield": 0.71,
       "instructions": "Weigh frozen before cooking. Cook thoroughly from frozen according to the package, then drain as needed.",
       "weightBasis": "frozen",
       "nutritionSource": {
@@ -5482,9 +5483,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Oven baked, using USDA frozen potato wedges as a proxy.",
+        "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section2_VegetablesYieldTable.pdf"
       },
       "subcategory": "Potatoes & roots",
       "aliases": []
@@ -5495,7 +5496,7 @@
       "protein": 1.7,
       "carbs": 25.52,
       "fat": 11.1,
-      "cookingYield": null,
+      "cookingYield": 0.71,
       "instructions": "Weigh frozen before cooking. Cook thoroughly from frozen according to the package, then drain as needed.",
       "weightBasis": "frozen",
       "nutritionSource": {
@@ -5508,9 +5509,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Oven baked, using USDA frozen potato wedges as a proxy.",
+        "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section2_VegetablesYieldTable.pdf"
       },
       "subcategory": "Potatoes & roots",
       "aliases": []
@@ -5943,7 +5944,7 @@
       "protein": 5.7,
       "carbs": 44.64,
       "fat": 2.85,
-      "cookingYield": null,
+      "cookingYield": 0.98,
       "instructions": "Weigh as sold and cook on a skillet or bake as directed on the package.",
       "weightBasis": "as sold",
       "nutritionSource": {
@@ -5956,8 +5957,8 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
+        "evidence": "estimated",
+        "basis": "Briefly warmed on a dry skillet, allowing 2% moisture loss.",
         "source": null
       },
       "subcategory": "Bread & wraps",
@@ -5971,7 +5972,7 @@
       "protein": 8.01,
       "carbs": 49.27,
       "fat": 7.58,
-      "cookingYield": null,
+      "cookingYield": 0.98,
       "instructions": "Weigh as sold and cook on a skillet or bake as directed on the package.",
       "weightBasis": "as sold",
       "nutritionSource": {
@@ -5984,8 +5985,8 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
+        "evidence": "estimated",
+        "basis": "Briefly warmed on a dry skillet, allowing 2% moisture loss.",
         "source": null
       },
       "subcategory": "Bread & wraps",
@@ -5999,7 +6000,7 @@
       "protein": 9.76,
       "carbs": 45.89,
       "fat": 9.76,
-      "cookingYield": null,
+      "cookingYield": 0.98,
       "instructions": "Weigh as sold and cook on a skillet or bake as directed on the package.",
       "weightBasis": "as sold",
       "nutritionSource": {
@@ -6012,8 +6013,8 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
+        "evidence": "estimated",
+        "basis": "Briefly warmed on a dry skillet, allowing 2% moisture loss.",
         "source": null
       },
       "subcategory": "Bread & wraps",
@@ -6549,7 +6550,7 @@
       "protein": 23.91,
       "carbs": 63.1,
       "fat": 2.17,
-      "cookingYield": null,
+      "cookingYield": 3.23,
       "instructions": "Weigh dry. Sort and rinse. Soak if directed, boil and simmer according to the package until fully cooked, then drain.",
       "weightBasis": "dry",
       "nutritionSource": {
@@ -6562,9 +6563,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Simmered and drained like regular lentils. Proxy based on 29.6 quarter-cup cooked servings per input lb × 198 g/cup ÷ 4 ÷ 453.59237. Shape and water uptake vary.",
+        "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section1_MeatsAndMeatAlternatesYieldTable.pdf"
       },
       "subcategory": "Beans & lentils",
       "aliases": [
@@ -9074,7 +9075,7 @@
       "protein": 1.16,
       "carbs": 3.58,
       "fat": 0.13,
-      "cookingYield": null,
+      "cookingYield": 0.86,
       "instructions": "Weigh frozen before cooking. Cook thoroughly from frozen according to the package, then drain as needed.",
       "weightBasis": "frozen",
       "nutritionSource": {
@@ -9087,9 +9088,10 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "derived",
+        "basis": "Frozen sliced zucchini, boiled and drained. 7 quarter cups per lb × 223 g per cup ÷ 4 ÷ 453.59237.",
+        "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section2_VegetablesYieldTable.pdf",
+        "cupWeightSource": "https://fdc.nal.usda.gov/food-details/168470/nutrients"
       },
       "subcategory": "Frozen vegetables",
       "aliases": [
@@ -9102,7 +9104,7 @@
       "protein": 1.76,
       "carbs": 14.41,
       "fat": 0.1,
-      "cookingYield": null,
+      "cookingYield": 0.9,
       "instructions": "Weigh frozen before cooking. Cook thoroughly from frozen according to the package, then drain as needed.",
       "weightBasis": "frozen",
       "nutritionSource": {
@@ -9115,8 +9117,8 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
+        "evidence": "estimated",
+        "basis": "Steamed frozen squash, allowing 10% loss after draining.",
         "source": null
       },
       "subcategory": "Frozen vegetables",
@@ -9154,7 +9156,7 @@
       "protein": 1.08,
       "carbs": 4.45,
       "fat": 0.21,
-      "cookingYield": null,
+      "cookingYield": 0.86,
       "instructions": "Weigh frozen before cooking. Cook thoroughly from frozen according to the package, then drain as needed.",
       "weightBasis": "frozen",
       "nutritionSource": {
@@ -9167,9 +9169,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Cooked and drained like frozen peppers and onions.",
+        "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section2_VegetablesYieldTable.pdf"
       },
       "subcategory": "Frozen vegetables",
       "aliases": [
@@ -9290,7 +9292,7 @@
       "protein": 7.59,
       "carbs": 25.14,
       "fat": 0.44,
-      "cookingYield": null,
+      "cookingYield": 1.1,
       "instructions": "Weigh frozen before cooking. Cook thoroughly from frozen according to the package, then drain as needed.",
       "weightBasis": "frozen",
       "nutritionSource": {
@@ -9303,9 +9305,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "derived",
+        "basis": "Boiled and drained frozen baby lima beans, 311 g per 10 oz package (283.5 g).",
+        "source": "https://fdc.nal.usda.gov/food-details/169956/nutrients"
       },
       "subcategory": "Frozen vegetables",
       "aliases": []
@@ -9421,7 +9423,7 @@
       "protein": 2.8,
       "carbs": 7.2,
       "fat": 0.3,
-      "cookingYield": null,
+      "cookingYield": 0.98,
       "instructions": "Weigh frozen before cooking. Cook thoroughly from frozen according to the package, then drain as needed.",
       "weightBasis": "frozen",
       "nutritionSource": {
@@ -9434,9 +9436,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Cooked and drained like frozen peas.",
+        "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section2_VegetablesYieldTable.pdf"
       },
       "subcategory": "Frozen vegetables",
       "aliases": []
@@ -9473,7 +9475,7 @@
       "protein": 3.98,
       "carbs": 13.51,
       "fat": 0.32,
-      "cookingYield": null,
+      "cookingYield": 0.98,
       "instructions": "Weigh frozen before cooking. Cook thoroughly from frozen according to the package, then drain as needed.",
       "weightBasis": "frozen",
       "nutritionSource": {
@@ -9486,9 +9488,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Cooked and drained like frozen peas.",
+        "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section2_VegetablesYieldTable.pdf"
       },
       "subcategory": "Frozen vegetables",
       "aliases": []
@@ -9526,7 +9528,7 @@
       "protein": 3.33,
       "carbs": 13.47,
       "fat": 0.52,
-      "cookingYield": null,
+      "cookingYield": 0.95,
       "instructions": "Weigh frozen before cooking. Cook thoroughly from frozen according to the package, then drain as needed.",
       "weightBasis": "frozen",
       "nutritionSource": {
@@ -9539,9 +9541,9 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
-        "source": null
+        "evidence": "proxy",
+        "basis": "Cooked and drained like frozen succotash.",
+        "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section2_VegetablesYieldTable.pdf"
       },
       "subcategory": "Frozen vegetables",
       "aliases": []
@@ -11648,7 +11650,7 @@
       "protein": 0.43,
       "carbs": 9.13,
       "fat": 0.11,
-      "cookingYield": null,
+      "cookingYield": 1,
       "instructions": "Weigh frozen. Follow the package for thawing and any required cooking before serving.",
       "weightBasis": "frozen",
       "nutritionSource": {
@@ -11661,8 +11663,8 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
+        "evidence": "assumption",
+        "basis": "Thawed with all juices retained. Follow package directions for any required cooking.",
         "source": null
       },
       "subcategory": "Frozen fruit",
@@ -11674,7 +11676,7 @@
       "protein": 1.15,
       "carbs": 12.55,
       "fat": 0.81,
-      "cookingYield": null,
+      "cookingYield": 1,
       "instructions": "Weigh frozen. Follow the package for thawing and any required cooking before serving.",
       "weightBasis": "frozen",
       "nutritionSource": {
@@ -11687,8 +11689,8 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
+        "evidence": "assumption",
+        "basis": "Thawed with all juices retained. Follow package directions for any required cooking.",
         "source": null
       },
       "subcategory": "Frozen fruit",
@@ -11700,7 +11702,7 @@
       "protein": 1.18,
       "carbs": 15.67,
       "fat": 0.43,
-      "cookingYield": null,
+      "cookingYield": 1,
       "instructions": "Weigh frozen. Follow the package for thawing and any required cooking before serving.",
       "weightBasis": "frozen",
       "nutritionSource": {
@@ -11713,8 +11715,8 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
+        "evidence": "assumption",
+        "basis": "Thawed with all juices retained. Follow package directions for any required cooking.",
         "source": null
       },
       "subcategory": "Frozen fruit",
@@ -11726,7 +11728,7 @@
       "protein": 0.42,
       "carbs": 12.17,
       "fat": 0.64,
-      "cookingYield": null,
+      "cookingYield": 1,
       "instructions": "Weigh frozen. Follow the package for thawing and any required cooking before serving.",
       "weightBasis": "frozen",
       "nutritionSource": {
@@ -11739,8 +11741,8 @@
         "energyNutrientId": 1008
       },
       "yieldEstimate": {
-        "evidence": "unverified",
-        "basis": "No matched cooked yield. Weigh the finished batch and divide by meal count.",
+        "evidence": "assumption",
+        "basis": "Thawed with all juices retained. Follow package directions for any required cooking.",
         "source": null
       },
       "subcategory": "Frozen fruit",

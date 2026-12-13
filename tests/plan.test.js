@@ -380,3 +380,21 @@ test('dry and prepared USDA records use distinct weighing instructions and shopp
     assert.match(summary.items[1].name, /cooked/);
     assert.match(summary.items[2].name, /dry/);
 });
+
+test('built-in portions always have a yield and measured batches override estimates', () => {
+    for (const group of Object.values(foods)) {
+        for (const food of Object.values(group)) {
+            assert.ok(food.cookingYield > 0, food.name);
+            const item = {key:'sample', raw:100, cooked:100 * food.cookingYield,
+                food:{yieldEvidence:food.yieldEstimate.evidence}};
+            const batch = {meals:4, actual:{}};
+            assert.match(app.portionText(item, batch),
+                item.food.yieldEvidence === 'assumption' ? /as entered/ : /est\./);
+            batch.actual.sample = 450;
+            assert.equal(app.portionText(item, batch), '112.5 g measured');
+        }
+    }
+    const p = plan({protein:'fdc175179', carbs:'fdc2058567', calories:832, proteinGoal:null});
+    close(p.items[0].cooked, p.items[0].raw * 0.72);
+    close(p.items[1].cooked, p.items[1].raw * 2.61);
+});

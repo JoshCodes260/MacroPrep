@@ -162,9 +162,18 @@ async function loadFoods() {
         }
         // An earlier catalog labeled cooked buckwheat as dry. Its nutrients
         // were already for cooked grams, so keep quantities and totals intact.
+        const catalogByKey = Object.assign({}, ...Object.values(database));
         const groats = database.carbs.fdc170686;
         for (const plan of saved) {
             for (const item of plan.items) {
+                // Fill only missing estimates. Keep saved nutrition and measured weights.
+                const food = catalogByKey[item.key];
+                if (item.cooked === null && !item.food.custom && positive(food?.cookingYield) &&
+                    food.nutritionSource?.fdcId === item.food.fdcId) {
+                    item.food.cookingYield = food.cookingYield;
+                    item.food.yieldEvidence = food.yieldEstimate.evidence;
+                    item.cooked = item.raw * food.cookingYield;
+                }
                 if (item.key !== "fdc170686" || item.food.weightBasis !== "dry") continue;
                 item.food.weightBasis = groats.weightBasis;
                 item.food.instructions = groats.instructions;
@@ -467,8 +476,10 @@ function icon(name) {
 }
 
 function showResults() {
-    $("results").focus({preventScroll: true});
-    $("results").scrollIntoView({block: "start"});
+    const results = $("results");
+    const page = $("pageScroll");
+    results.focus({preventScroll: true});
+    page.scrollTop += results.getBoundingClientRect().top - page.getBoundingClientRect().top - 16;
 }
 
 function macroCards(totals) {
@@ -490,7 +501,7 @@ function portionText(item, plan) {
     if (positive(actual)) return fmt(actual / plan.meals) + " g measured";
     if (item.cooked === null) return "Weigh batch";
     if (item.food.yieldEvidence === "assumption") return fmt(item.raw) + " g as entered";
-    const suffix = item.food.yieldEvidence === "unverified" ? " unverified" : " est.";
+    const suffix = item.food.yieldEvidence === "unverified" ? " est. (unverified)" : " est.";
     return fmt(item.cooked) + " g" + suffix;
 }
 
@@ -965,7 +976,7 @@ function navigate(page) {
         renderSaved();
     }
 
-    window.scrollTo(0, 0);
+    $("pageScroll").scrollTop = 0;
     const heading = $(page).querySelector("h2");
     heading.tabIndex = -1;
     heading.focus({preventScroll: true});
