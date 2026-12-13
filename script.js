@@ -11,7 +11,7 @@ let current = null;
 function read(key, fallback) {
     try {
         return JSON.parse(
-            localStorage.getItem("macroprep." + key)
+            (globalThis.macroStorage ?? localStorage).getItem("macroprep." + key)
         ) ?? fallback;
     } catch {
         return fallback;
@@ -21,7 +21,7 @@ function read(key, fallback) {
 // Write local storage
 function write(key, value) {
     try {
-        localStorage.setItem(
+        (globalThis.macroStorage ?? localStorage).setItem(
             "macroprep." + key,
             JSON.stringify(value)
         );

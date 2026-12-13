@@ -1,0 +1,7 @@
+{
+  "appId": "com.joshcodes260.macroprep",
+  "appName": "MacroPrep",
+  "webDir": "www",
+  "ios": { "contentInset": "never" },
+  "plugins": { "Keyboard": { "resize": "native" } }
+}

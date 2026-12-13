@@ -61,7 +61,7 @@ async function exportList(text, share, api) {
             return share ? "Sharing unavailable. Copied instead." : "Copied";
         }
     } catch (error) {
-        if (error.name === "AbortError") return "Sharing canceled";
+        if (error.name === "AbortError" || error.message === "Share canceled") return "Sharing canceled";
     }
     return "manual";
 }
@@ -144,7 +144,12 @@ function renderShopping() {
         const text = shoppingText(summary, marked);
         const status = $("exportStatus");
         const field = $("manualList");
-        const result = await exportList(text, share, navigator);
+        const nativeShare = globalThis.Capacitor?.Plugins?.Share;
+        const api = nativeShare ? {
+            share: options => nativeShare.share(options),
+            clipboard: navigator.clipboard
+        } : navigator;
+        const result = await exportList(text, share, api);
         field.hidden = result !== "manual";
         status.textContent = field.hidden ? result : "Select the text below to copy it.";
         if (!field.hidden) {
