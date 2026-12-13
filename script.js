@@ -47,7 +47,7 @@ function validPlan(plan) {
             Number.isFinite(plan.totals?.[key]) && plan.totals[key] >= 0) &&
         Array.isArray(plan.items) && plan.items.length > 0 &&
         plan.items.every(item => isKey(item?.key) && positive(item.raw) &&
-            positive(item.cooked) && typeof item.food?.name === "string" &&
+            (positive(item.cooked) || (item.cooked === null && item.food?.cookingYield === null)) && typeof item.food?.name === "string" &&
             typeof item.food.instructions === "string") &&
         (plan.leftover === null || (Number.isFinite(plan.leftover) && plan.leftover >= 0));
 }
@@ -101,9 +101,22 @@ function populateDropdown(target, category, optional = false) {
         dropdown.add(new Option("None", "none"));
     }
 
-    for (const [key, food] of Object.entries(foods[category])) {
-        dropdown.add(new Option(food.name + (food.custom ? " · Custom" : ""), key));
+    const sections = new Map();
+    const sources = category === "vegetables" ? extraGroups : [category];
+    for (const source of sources) {
+        for (const [key, food] of Object.entries(foods[source])) {
+            const section = food.custom ? "Custom" : food.subcategory;
+            if (!sections.has(section)) {
+                const group = document.createElement("optgroup");
+                group.label = section;
+                sections.set(section, group);
+                dropdown.append(group);
+            }
+            sections.get(section).append(new Option(foodLabel(food), key));
+        }
     }
+    // Preserve the original defaults when subcategories change position.
+    if (!optional) dropdown.value = category === "proteins" ? "chickenBreast" : "potatoes";
 }
 
 // Show or hide optional fields
@@ -137,14 +150,28 @@ async function loadFoods() {
         }
 
         const database = await response.json();
-        for (const category of ["proteins", "carbs", "vegetables", "fats"]) {
+        for (const category of categories) {
             const entries = Object.entries(database[category]);
             if (!entries.length || entries.some(([key, food]) =>
-                !isKey(key) || !positive(food.cookingYield) ||
+                !isKey(key) ||
+                !(positive(food.cookingYield) || (food.cookingYield === null && food.yieldEstimate?.evidence === "unverified")) ||
                 typeof food.name !== "string" || typeof food.instructions !== "string" ||
                 !["calories", "protein", "carbs", "fat"].every(field =>
                     Number.isFinite(food[field]) && food[field] >= 0)
             )) throw new Error("Invalid food data in " + category);
+        }
+        // An earlier catalog labeled cooked buckwheat as dry. Its nutrients
+        // were already for cooked grams, so keep quantities and totals intact.
+        const groats = database.carbs.fdc170686;
+        for (const plan of saved) {
+            for (const item of plan.items) {
+                if (item.key !== "fdc170686" || item.food.weightBasis !== "dry") continue;
+                item.food.weightBasis = groats.weightBasis;
+                item.food.instructions = groats.instructions;
+                item.food.cookingYield = 1;
+                item.food.yieldEvidence = "assumption";
+                item.cooked = item.raw;
+            }
         }
         setupIngredients(database);
 
@@ -212,14 +239,14 @@ function calculatePlan(input) {
     // Older saved plans used one vegetable and one weight.
     const vegetables = input.vegetables ?? (vegetable === "none" ? [] : [{key: vegetable, grams: vegGrams}]);
     const seen = new Set();
-    if (!Array.isArray(vegetables)) throw Error("Check your vegetable selections.");
+    if (!Array.isArray(vegetables)) throw Error("Check your add-ons.");
     for (const {key, grams} of vegetables) {
-        if (!Object.hasOwn(foods.vegetables, key) || seen.has(key) ||
+        if (!extraFood(key) || seen.has(key) ||
             !Number.isFinite(grams) || grams < 0.01 || grams > 2000) {
-            throw Error("Choose each vegetable once and enter 0.01–2000 g per serving.");
+            throw Error("Choose each add-on once and enter 0.01–2000 g per serving.");
         }
         seen.add(key);
-        extras.push({key, food: foods.vegetables[key], raw: grams});
+        extras.push({key, food: extraFood(key), raw: grams});
     }
 
     // Add fats
@@ -337,8 +364,10 @@ function calculatePlan(input) {
             return {
                 key: item.key,
                 raw: item.raw,
-                cooked: item.raw * cookingYield,
+                cooked: cookingYield === null ? null : item.raw * cookingYield,
                 food: { name, calories, protein, carbs, fat, cookingYield, instructions,
+                    weightBasis: item.food.weightBasis,
+                    yieldEvidence: item.food.yieldEstimate?.evidence,
                     custom: !!item.food.custom, fdcId: item.food.nutritionSource?.fdcId }
             };
         });
@@ -456,6 +485,15 @@ function macroCards(totals) {
         </div>`).join("")}</div>`;
 }
 
+function portionText(item, plan) {
+    const actual = plan.actual[item.key];
+    if (positive(actual)) return fmt(actual / plan.meals) + " g measured";
+    if (item.cooked === null) return "Weigh batch";
+    if (item.food.yieldEvidence === "assumption") return fmt(item.raw) + " g as entered";
+    const suffix = item.food.yieldEvidence === "unverified" ? " unverified" : " est.";
+    return fmt(item.cooked) + " g" + suffix;
+}
+
 function renderPlan() {
     if (!current) return;
     const p = current;
@@ -469,33 +507,23 @@ function renderPlan() {
                 <summary>Nutrition by ingredient · per meal</summary>
                 ${p.items.map(ingredientDetails).join("")}
             </details>
-            <h3>Cooked portions per meal</h3>
-
+            <h3>Portions per meal</h3>
             ${p.items.map(item => `
-
                 <div class="row">
-
-                    <span>${esc(item.food.name)}</span>
-
-                    <strong>
-
-                        ${fmt(
-                            p.actual[item.key] !== undefined
-                                ? p.actual[item.key] / p.meals
-                                : item.cooked
-                        )} g
-
-                    </strong>
-
-                </div>
-
-            `).join("")}
+                    <span>${esc(item.food.name)}
+                        <br><small>${fmt(item.raw)} g · ${esc(item.food.weightBasis || "as entered")}</small>
+                    </span>
+                    <strong>${portionText(item, p)}</strong>
+                </div>`).join("")}
+            ${p.items.some(i => i.cooked === null && !p.actual[i.key]) ?
+                '<p class="muted">No verified yield for items marked “Weigh batch”. Enter finished weights below or divide each batch equally.</p>' : ""}
 
             ${p.leftover !== null ? `
 
                 <p class="muted">
 
-                    Raw protein left over:
+                    ${p.items.find(i => i.key === p.ownedKey)?.food.weightBasis?.startsWith("raw") ?
+                        "Raw protein left over:" : "Protein source left over:"}
                     ${fmt(p.leftover)} g
                     (${fmt(p.leftover / LB, 2)} lb).
 
@@ -506,7 +534,7 @@ function renderPlan() {
             ` : ""}
 
             <p class="muted">
-                Nutrition and cooked weights are estimates.
+                Nutrition uses the listed input weights. Cooked portions are estimates unless measured.
                 Drained fat and discarded juices may change nutrition.
             </p>
 
@@ -532,7 +560,7 @@ function renderPlan() {
                         type="number"
                         min="0.01"
                         step="any"
-                        placeholder="${fmt(item.cooked * p.meals, 0)}"
+                        placeholder="${item.cooked === null ? "Batch grams" : fmt(item.cooked * p.meals, 0)}"
                         value="${esc(p.actual[item.key] ?? "")}"
                     >
 
@@ -566,7 +594,7 @@ function renderPlan() {
 
                     <li>
 
-                        Divide each cooked ingredient into
+                        Divide each prepared ingredient into
                         ${p.meals} equal portions.
 
                     </li>
@@ -691,7 +719,7 @@ function restoreForm(plan) {
     const find = category => plan.items.find(item => Object.hasOwn(foods[category], item.key));
     const protein = find("proteins");
     const carbs = find("carbs");
-    const veg = plan.items.filter(item => Object.hasOwn(foods.vegetables, item.key) &&
+    const veg = plan.items.filter(item => extraFood(item.key) &&
         item.key !== input.protein && item.key !== input.carbs && item.key !== input.fat);
     const fat = find("fats");
     $("mode").checked = !!plan.ownedKey;
@@ -822,7 +850,7 @@ function renderPrices() {
 
             <label for="price-${esc(key)}">
 
-                ${esc(food.name)}${food.custom ? " · Custom" : ""} ($/lb)
+                ${esc(foodLabel(food))} ($/lb)
 
             </label>
 
@@ -839,6 +867,16 @@ function renderPrices() {
         `).join("");
 }
 
+// Keep hidden price inputs intact so edits survive searches.
+function filterPrices() {
+    const query = $("priceSearch").value.trim();
+    const keys = query ? new Set(searchFoods(query).map(item => item.key)) : null;
+    for (const field of $("prices").querySelectorAll("input")) {
+        field.hidden = field.previousElementSibling.hidden = !!keys && !keys.has(field.dataset.price);
+    }
+    $("priceEmpty").hidden = !keys || keys.size > 0;
+}
+
 // Save user settings
 function saveSettings() {
 
@@ -850,6 +888,8 @@ function saveSettings() {
 
         if (!input.checkValidity()) {
             $("priceGroup").open = true;
+            $("priceSearch").value = "";
+            filterPrices();
             input.reportValidity();
             return;
         }
@@ -947,7 +987,7 @@ $("mealForm").addEventListener(
 });
 
 $("settings").addEventListener("input", event => {
-    if (event.target.closest("#labelForm")) return;
+    if (event.target.closest("#labelForm") || event.target.id === "priceSearch") return;
     $("saveSettings").textContent = "Save preferences";
 });
 

@@ -9,7 +9,7 @@ function aggregate(plans) {
         if (!plan) continue;
         for (const item of plan.items) {
             const {key} = item;
-            const row = byKey.get(key) || {key, name: item.food.name, grams: 0, owned: 0};
+            const row = byKey.get(key) || {key, name: foodLabel(item.food), grams: 0, owned: 0};
             const grams = item.raw * plan.meals;
             row.grams += grams;
             if (plan.ownedKey === key) row.owned += grams;
@@ -39,7 +39,7 @@ function shoppingSummary(plans, prices) {
 }
 
 function shoppingText(summary, marked) {
-    const lines = ["MacroPrep · " + summary.title, summary.meals + " meals · raw or dry weights"];
+    const lines = ["MacroPrep · " + summary.title, summary.meals + " meals · use the listed weight basis"];
     for (const item of summary.items) {
         const check = marked[item.key] ? "[x]" : "[ ]";
         const owned = item.owned ? " (owned: " + weight(item.owned) + ")" : "";
@@ -100,7 +100,7 @@ function renderShopping() {
                 </label>
                 <strong>${weight(item.needed)}</strong>
             </div>`).join("")}
-        <p class="muted">Edible raw or dry amounts. Allow extra for trimming and package sizes.</p>
+        <p class="muted">Amounts are edible weights in the listed form. Allow for trimming, draining and package size. Prices must match that form.</p>
         ${plans.length > 1 && items.some(i => i.owned) ?
             '<p class="muted">Each plan assumes its own supply of owned protein. Check your total stock.</p>' : ""}
         ${priced || !missing ? `<h3 class="total">${total}</h3>` : ""}

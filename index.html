@@ -55,11 +55,11 @@
                     </label>
                 </div>
                 <p class="muted goalNote">Per meal · Protein in grams is optional</p>
-                <p class="muted" id="autoHelp">Leave protein blank to split calories equally between protein and carb sources after vegetables and fats.</p>
+                <p class="muted" id="autoHelp">Leave protein blank to split calories equally between protein and carb sources after add-ons and fats.</p>
 
                 <h3>Ingredients</h3>
                 <label class="search"><svg aria-hidden="true"><use href="#i-search"/></svg>
-                    <input type="search" id="ingredientSearch" aria-label="Search ingredients" placeholder="Search ingredients" autocomplete="off" enterkeyhint="search">
+                    <input type="search" id="ingredientSearch" aria-label="Search ingredients" placeholder="Search foods, sauces and more" autocomplete="off" enterkeyhint="search">
                 </label>
                 <div id="matches" aria-live="polite"></div>
                 <div class="panel choices">
@@ -75,7 +75,7 @@
                     <div class="fields">
 
                         <div>
-                            <label for="owned">Available (g or lb)</label>
+                            <label for="owned">Available in listed form</label>
                             <input id="owned" inputmode="decimal" required type="number" min="0.01" step="any" value="2.565">
                         </div>
 
@@ -100,7 +100,7 @@
                     </label>
                     <label class="choice vegetables">
                         <span class="tile"><svg aria-hidden="true"><use href="#i-vegetables"/></svg></span>
-                        <span class="category">Vegetables</span>
+                        <span class="category">Vegetables &amp; extras</span>
                         <span class="chosen" aria-hidden="true"></span>
                         <select id="vegetables"></select>
                         <svg aria-hidden="true"><use href="#i-chevron"/></svg>
@@ -108,13 +108,13 @@
                     <div id="vegRows"></div>
                     <label class="choice fats">
                         <span class="tile"><svg aria-hidden="true"><use href="#i-fats"/></svg></span>
-                        <span class="category">Added fat</span>
+                        <span class="category">Fats, nuts &amp; seeds</span>
                         <span class="chosen" aria-hidden="true"></span>
                         <select id="fats"></select>
                         <svg aria-hidden="true"><use href="#i-chevron"/></svg>
                     </label>
                 <div id="fatField" hidden>
-                    <label for="fatGrams">Added fat per meal (g)</label>
+                    <label for="fatGrams">Amount per meal (g)</label>
                     <input id="fatGrams" inputmode="decimal" required type="number" min="0.01" max="500" value="10" step="any">
                 </div>
 
@@ -176,6 +176,8 @@
                     to estimate meal prep costs.
                 </p>
 
+                <input type="search" id="priceSearch" placeholder="Find a grocery price" aria-label="Filter grocery prices">
+                <p id="priceEmpty" hidden>No matching foods.</p>
                 <div id="prices"></div>
                 </details>
 
@@ -196,7 +198,7 @@
                     <select id="category" name="category">
                         <option value="proteins">Protein source</option>
                         <option value="carbs">Carbohydrate source</option>
-                        <option value="vegetables">Vegetable</option>
+                        <option value="vegetables">Vegetable or other add-on</option>
                         <option value="fats">Added fat</option>
                     </select>
                     <p class="muted">Enter values for one serving as weighed before cooking. MacroPrep converts them to 100 g.</p>

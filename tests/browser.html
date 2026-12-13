@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
+<!-- Limit app resources to this local server during the offline workflow test. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'">
 <title>MacroPrep browser tests</title>
 <h1>MacroPrep browser tests</h1>
 <p id="result">Running…</p>
@@ -43,6 +45,9 @@ async function run(html, width, theme) {
         get("#matches button").click();
     }
     await load();
+    for (const control of all("input,select,textarea")) {
+        check(control.labels?.length || control.getAttribute("aria-label"), "Unlabeled " + control.id);
+    }
     check(all("nav button").length === 4, "Tab count");
     page("shopping");
     check(get("#goPlanner"), "Shopping empty state");
@@ -130,6 +135,44 @@ async function run(html, width, theme) {
     check(get("#veg-carrots").value==="45" && get("#proteinGoal").value==="","Restored inputs");
     get(".vegRow button").click();
     check(all(".vegRow").length===1,"Removing one vegetable");
+    search("chicken tenders");
+    search("basmati");
+    search("blueberries");
+    search("sriracha");
+    search("feta");
+    get("#veg-fdc171186").value = "12";
+    get("#generate").click();
+    check(all(".nutrition").length===6,"Fruit, sauce and cheese alongside vegetables");
+    fits("expanded ingredients");
+    get("#savePlan").click();
+    page("settings");
+    get("#priceGroup").open = true;
+    get("#priceSearch").value = "sriracha";
+    get("#priceSearch").dispatchEvent(new Event("input"));
+    check(!get("#price-fdc171186").hidden && get("#price-potatoes").hidden,"Price filtering");
+    get("#price-fdc171186").value = "4";
+    get("#saveSettings").click();
+    await load();
+    check(get("#price-potatoes").value==="2" && get("#price-fdc171186").value==="4","Filtered prices persisted");
+    page("saved");
+    get("[data-open]").click();
+    check(get("#veg-fdc171186").value==="12","Sauce quantity restored");
+    fits("restored extras");
+    search("cooked buckwheat");
+    get("#generate").click();
+    get("#savePlan").click();
+    const plans = JSON.parse(memory.get("macroprep.saved"));
+    const old = plans[0].items.find(item => item.key === "fdc170686");
+    check(old.food.weightBasis === "cooked", "Cooked grain search");
+    old.food.weightBasis = "dry";
+    old.food.instructions = "Weigh dry.";
+    old.food.cookingYield = old.cooked = null;
+    memory.set("macroprep.saved", JSON.stringify(plans));
+    await load();
+    page("saved");
+    get("[data-open]").click();
+    check(get("#results").textContent.includes("g · cooked") &&
+        !get("#results").textContent.includes("Weigh dry."), "Old buckwheat basis corrected");
     frame.remove();
 }
 

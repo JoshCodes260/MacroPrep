@@ -2,6 +2,25 @@
 
 // Food labels stay in their original serving units for editing.
 const groups = { proteins: "protein", carbs: "carbs", vegetables: "vegetables", fats: "fats" };
+// The original vegetables array stores all measured add-ons for compatibility.
+const extraGroups = ["vegetables", "fruits", "dairy", "condiments"];
+const categories = ["proteins", "carbs", ...extraGroups, "fats"];
+const groupNames = {
+    proteins: "Protein", carbs: "Carbs", vegetables: "Vegetables", fats: "Fats",
+    dairy: "Dairy & alternatives", fruits: "Fruit", condiments: "Sauces & toppings"
+};
+
+function extraFood(key) {
+    for (const group of extraGroups) {
+        if (Object.hasOwn(foods[group], key)) return foods[group][key];
+    }
+}
+
+function foodLabel(food) {
+    if (food.custom) return food.name + " · Custom";
+    return food.weightBasis ? food.name + " · " + food.weightBasis : food.name;
+}
+
 const nutrients = ["calories", "protein", "carbs", "fat"];
 const labelFields = ["name", "category", "serving", ...nutrients, "yieldPercent"];
 let custom = [];
@@ -35,17 +54,19 @@ function validLabel(label) {
 
 function refreshCatalog() {
     foods = {};
-    for (const group of Object.keys(groups)) foods[group] = { ...catalog[group] };
+    for (const group of categories) foods[group] = { ...catalog[group] };
     for (const label of custom) foods[label.category][label.key] = fromLabel(label);
+    indexFoods();
     for (const [group, target] of Object.entries(groups)) {
         const previous = $(target).value;
         populateDropdown(target, group, group === "vegetables" || group === "fats");
         if (previous && Object.hasOwn(foods[group], previous)) $(target).value = previous;
         else if (previous && previous !== "none") $(target).value = group === "fats" ? "none" : "";
     }
-    $("vegetables").options[0].text = "Add vegetables";
+    $("vegetables").options[0].text = "Add fruit, vegetables, sauces…";
     const drafts = [...$("prices").querySelectorAll("input")].map(field => [field.id, field.value]);
     renderPrices();
+    filterPrices();
     for (const [key, value] of drafts) if ($(key)) $(key).value = value;
     updateFields();
     showMatches();
@@ -123,6 +144,7 @@ function setupIngredients(database) {
         addVegetable(event.target.value);
         event.target.value = "none";
     };
+    $("priceSearch").oninput = filterPrices;
     $("ingredientSearch").oninput = showMatches;
     $("ingredientSearch").onkeydown = event => {
         if (event.key === "Enter") {
@@ -136,7 +158,7 @@ function setupIngredients(database) {
         const {group, key} = button.dataset;
         $("ingredientSearch").value = "";
         showMatches();
-        if (group === "vegetables") addVegetable(key);
+        if (extraGroups.includes(group)) addVegetable(key);
         else {
             $(groups[group]).value = key;
             updateFields();
@@ -146,34 +168,65 @@ function setupIngredients(database) {
     refreshCatalog();
 }
 
-function searchFoods(query) {
-    const words = query.toLowerCase().trim().split(/\s+/);
-    const matches = [];
-    for (const group of Object.keys(groups)) {
+// Build once per catalog change. Keep the visible list short on phones.
+let searchIndex;
+function normalizeSearch(text) {
+    return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+        .replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function indexFoods() {
+    searchIndex = [];
+    for (const group of categories) {
         for (const [key, food] of Object.entries(foods[group])) {
-            const text = (food.name + " " + group + " " + (food.custom ? "custom" : key)).toLowerCase();
-            if (words.every(word => text.includes(word))) matches.push({group, key, food});
+            const label = foodLabel(food);
+            const text = normalizeSearch([label, group, groupNames[group], food.subcategory,
+                food.custom ? "custom" : key, ...(food.aliases || [])].join(" "));
+            searchIndex.push({group, key, food, text, name: normalizeSearch(food.name)});
         }
     }
-    return matches;
+}
+
+function searchFoods(query) {
+    if (!searchIndex) indexFoods();
+    const phrase = normalizeSearch(query);
+    const words = phrase.split(" ");
+    const direct = [], other = [];
+    for (const entry of searchIndex) {
+        if (words.every(word => entry.text.includes(word))) {
+            (entry.name.startsWith(phrase) ? direct : other).push(entry);
+        }
+    }
+    return direct.concat(other);
 }
 
 function showMatches() {
     const query = $("ingredientSearch").value.trim();
-    $("matches").innerHTML = query ? searchFoods(query).map(({group, key, food}) =>
+    const list = $("matches");
+    list.replaceChildren();
+    if (!query) return;
+    const results = searchFoods(query);
+    list.innerHTML = results.slice(0, 30).map(({group, key, food}) =>
         `<button type="button" class="secondary" data-group="${group}" data-key="${esc(key)}">
-            ${esc(food.name)} <small>${group} · ${food.custom ? "Custom" : "USDA"}</small>
-        </button>`).join("") || "<p>No matches. Add a custom ingredient in Settings.</p>" : "";
+            ${esc(foodLabel(food))}
+            <small>${esc(food.subcategory || groupNames[group])} · ${food.custom ? "Custom" : "USDA"}</small>
+        </button>`).join("") || "<p>No matches. Add a custom ingredient in Settings.</p>";
+    if (results.length > 30) list.insertAdjacentHTML("beforeend",
+        `<p class="muted">Showing 30 of ${results.length}. Type more to narrow your search.</p>`);
+    list.scrollTop = 0;
 }
 
-function addVegetable(key, grams = 100, focus = true) {
-    if (!Object.hasOwn(foods.vegetables, key)) return;
+function addVegetable(key, grams, focus = true) {
+    const food = extraFood(key);
+    if (!food) return;
+    if (grams === undefined) {
+        grams = foods.condiments[key] ? 15 : foods.dairy[key] ? 30 : food.subcategory === "Herbs & aromatics" ? 5 : 100;
+    }
     const existing = $("veg-" + key);
     if (existing) { existing.focus(); return; }
-    const food = foods.vegetables[key];
     const row = document.createElement("div");
     row.className = "vegRow";
-    row.innerHTML = `<label for="veg-${esc(key)}">${esc(food.name)}${food.custom ? " · Custom" : ""} (g per meal)</label>
+    row.innerHTML = `<label for="veg-${esc(key)}">${esc(foodLabel(food))} (g per meal)</label>
         <input type="number" inputmode="decimal" id="veg-${esc(key)}" data-veg="${esc(key)}" required
             min="0.01" max="2000" step="any">
         <button type="button" class="secondary" aria-label="Remove ${esc(food.name)}">×</button>`;
@@ -207,7 +260,7 @@ function ingredientDetails(item) {
         Number.isInteger(item.food.fdcId) ? "USDA · " + item.food.fdcId : "Saved nutrition";
     return `<details class="nutrition">
         <summary>${esc(item.food.name)} · ${fmt(n.calories)} kcal</summary>
-        <p class="muted">${source} · ${fmt(item.raw)} g before cooking</p>
+        <p class="muted">${source} · ${fmt(item.raw)} g · ${esc(item.food.weightBasis || "as entered")}</p>
         <p>Protein ${fmt(n.protein)} g · Carbs ${fmt(n.carbs)} g · Fat ${fmt(n.fat)} g</p>
     </details>`;
 }

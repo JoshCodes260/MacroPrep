@@ -43,10 +43,11 @@ test('200 g chicken and 100 g dry rice per meal', () => {
 
 test('all 1008 default ingredient combinations including optional extras', () => {
     let count = 0;
-    for (const protein in foods.proteins)
-    for (const carbs in foods.carbs)
-    for (const vegetable of ['none', ...Object.keys(foods.vegetables)])
-    for (const fat of ['none', ...Object.keys(foods.fats)]) {
+    const original = group => Object.keys(group).filter(key => Object.hasOwn(usda, key));
+    for (const protein of original(foods.proteins))
+    for (const carbs of original(foods.carbs))
+    for (const vegetable of ['none', ...original(foods.vegetables)])
+    for (const fat of ['none', ...original(foods.fats)]) {
         const p = plan({protein, carbs, vegetable, fat, vegGrams: 100, fatGrams: 10});
         close(p.totals.calories, 800);
         close(p.totals.protein, 60);
@@ -278,4 +279,104 @@ test('renaming saves trimmed names, keeps IDs and rejects empty names', () => {
     assert.equal(app.renamePlan(app.example.id,'  Lunch  '),true);
     assert.equal(vm.runInNewContext('saved[0].name', app),'Lunch');
     assert.equal(vm.runInNewContext('saved[0].id', app),app.example.id);
+});
+
+test('catalog has unique keys, USDA records, labeled weights and complete nutrients', () => {
+    const keys = new Set(), ids = new Set(), names = new Set();
+    for (const group of Object.values(foods)) {
+        for (const [key, food] of Object.entries(group)) {
+            const source = food.nutritionSource;
+            const label = app.foodLabel(food).toLowerCase();
+            assert.ok(!keys.has(key) && !ids.has(source.fdcId) && !names.has(label), key);
+            keys.add(key);
+            ids.add(source.fdcId);
+            names.add(label);
+            assert.ok(Number.isInteger(source.fdcId) && source.fdcId > 0);
+            assert.equal(source.url, 'https://fdc.nal.usda.gov/food-details/' + source.fdcId + '/nutrients');
+            assert.equal(source.perGrams, 100);
+            assert.ok(source.description && source.dataset && Date.parse(source.verifiedOn));
+            assert.ok(food.subcategory && food.instructions && food.weightBasis && food.yieldEstimate.basis);
+            for (const field of ['calories','protein','carbs','fat']) {
+                const n = food[field];
+                assert.ok(Number.isFinite(n) && n >= 0 && n <= (field === 'calories' ? 1000 : 100), key);
+            }
+            if (food.cookingYield === null) assert.equal(food.yieldEstimate.evidence, 'unverified');
+            else assert.ok(Number.isFinite(food.cookingYield) && food.cookingYield > 0);
+        }
+    }
+    assert.ok(ids.size >= 521);
+});
+
+test('all protein and carb pairs with automatic and explicit goals', () => {
+    for (const [protein, p] of Object.entries(foods.proteins)) {
+        for (const [carbs, c] of Object.entries(foods.carbs)) {
+            const auto = plan({protein, carbs, proteinGoal:null});
+            close(auto.totals.calories, 800);
+            close(auto.items[0].raw * p.calories / 100, 400);
+            const a = p.protein / p.calories, b = c.protein / c.calories;
+            if (Math.abs(a-b) < 1e-12 || 60/800 < Math.min(a,b) || 60/800 > Math.max(a,b)) {
+                assert.throws(() => plan({protein, carbs}), /both targets|same protein/);
+            } else {
+                const explicit = plan({protein, carbs});
+                close(explicit.totals.calories, 800);
+                close(explicit.totals.protein, 60);
+            }
+        }
+    }
+});
+
+test('every ingredient supports saved portions, nutrition and combined shopping', () => {
+    for (const [category, group] of Object.entries(foods)) {
+        for (const [key, food] of Object.entries(group)) {
+            const options = category === 'proteins' ? {protein:key}
+                : category === 'carbs' ? {carbs:key}
+                : category === 'fats' ? {fat:key, fatGrams:10}
+                : {vegetables:[{key, grams:10}]};
+            const p = plan({...options, proteinGoal:null});
+            assert.ok(app.validPlan(JSON.parse(JSON.stringify(p))), key);
+            const item = p.items.find(row => row.key === key);
+            const grams = ['proteins','carbs'].includes(category) ? 40000 / food.calories : 10;
+            close(app.aggregate([p,p]).find(row => row.key === key).grams, grams * 10);
+            if (food.cookingYield === null) assert.equal(item.cooked, null);
+            else close(item.cooked, grams * food.cookingYield);
+            for (const field of ['calories','protein','carbs','fat']) {
+                close(p.totals[field], p.items.reduce((sum,row) => sum + row.raw * row.food[field]/100, 0));
+            }
+        }
+    }
+});
+
+test('indexed search by alias, basis and name', () => {
+    app.indexFoods();
+    assert.equal(app.searchFoods('chicken tenders')[0].key, 'fdc2660645');
+    assert.ok(app.searchFoods('dry basmati').some(entry => entry.key === 'fdc2058567'));
+    assert.ok(app.searchFoods('courgette').length);
+    const queries = ['a','chi','chicken tenders','ground beef','frozen','sriracha'];
+    const times = [];
+    for (let i=0; i<3000; i++) {
+        const start = performance.now();
+        assert.ok(app.searchFoods(queries[i % queries.length]).length);
+        times.push(performance.now()-start);
+    }
+    times.sort((a,b) => a-b);
+    console.log('Search p95 (ms)', times[2850].toFixed(3));
+});
+
+test('dry and prepared USDA records use distinct weighing instructions and shopping quantities', () => {
+    for (const group of Object.values(foods)) {
+        for (const food of Object.values(group)) {
+            if (food.weightBasis === 'dry') assert.doesNotMatch(food.nutritionSource.description, /\bcooked\b/i);
+        }
+    }
+    const cooked = plan({carbs:'fdc170686', proteinGoal:null, calories:184});
+    const dry = plan({carbs:'fdc170685', proteinGoal:null, calories:692});
+    close(cooked.items[1].raw, 100);
+    close(cooked.items[1].cooked, 100);
+    close(dry.items[1].raw, 100);
+    close(dry.items[1].cooked, 292);
+    const summary = app.shoppingSummary([cooked,dry], {fdc170686:3,fdc170685:5,chickenBreast:0});
+    close(summary.cost, 500 * (3 + 5) / 453.59237);
+    assert.equal(summary.items.length, 3);
+    assert.match(summary.items[1].name, /cooked/);
+    assert.match(summary.items[2].name, /dry/);
 });
