@@ -38,6 +38,16 @@
         <section id="planner" class="page">
 
             <h2>Meal planner</h2>
+            <p id="loading" role="status">Loading ingredients…</p>
+            <aside id="tutorial" class="panel" hidden>
+                <h3>Prep in three steps</h3>
+                <p>Choose your goals and ingredients. Generate a plan to see portions and shopping quantities. Start meal prep for a guided checklist.</p>
+                <div class="actions"><button id="begin">Get started</button><button id="skip" class="secondary">Skip</button></div>
+            </aside>
+            <div id="prep" class="panel" hidden></div>
+            <div id="plannerBody">
+            <button id="cancelEdit" hidden>Editing saved plan · Cancel edit</button>
+            <button id="resume" hidden>Resume prep</button>
             <form id="mealForm">
                 <div class="segments" role="radiogroup" aria-label="Planning mode">
                     <label><input type="radio" name="planning" id="goalsMode" value="goals" checked><span>Plan by goals</span></label>
@@ -62,6 +72,14 @@
                 <label class="search"><svg aria-hidden="true"><use href="#i-search"/></svg>
                     <input type="search" id="ingredientSearch" aria-label="Search ingredients" placeholder="Search foods, sauces and more" autocomplete="off" enterkeyhint="search">
                 </label>
+                <details id="filters">
+                    <summary>Browse foods &amp; favorites</summary>
+                    <label>Show<select id="foodMode"><option value="">All foods</option><option value="favorites">Favorites</option><option value="recent">Recent</option><option value="frequent">Frequent</option><option value="custom">Custom</option></select></label>
+                    <div class="fields">
+                        <label>Category<select id="foodCategory"><option value="">All</option></select></label>
+                        <label>Type<select id="foodSub"><option value="">All</option></select></label>
+                    </div>
+                </details>
                 <div id="matches" aria-live="polite"></div>
                 <div class="panel choices">
                     <label class="choice protein">
@@ -126,9 +144,38 @@
 
             </form>
 
+            <details class="panel" id="advanced">
+                <summary>Advanced planner</summary>
+                <form id="advancedForm">
+                    <label>Meal name<input id="advancedName" maxlength="100"></label>
+                    <div class="fields">
+                        <label>Meals<input id="advancedMeals" type="number" min="1" max="100" required value="5"></label>
+                        <label>Calories / meal<input id="goal-calories" type="number" min="1" max="5000" required value="800"></label>
+                        <label>Protein g<input id="goal-protein" type="number" step="any" min="0" placeholder="Optional"></label>
+                        <label>Carbs g<input id="goal-carbs" type="number" step="any" min="0" placeholder="Optional"></label>
+                        <label>Fat g<input id="goal-fat" type="number" step="any" min="0" placeholder="Optional"></label>
+                    </div>
+                    <p class="muted">Set limits in edible input grams per meal (default 0–2,000). Lock a weight or link unlocked ingredients by ratio parts, e.g. 2 and 1. Leave other fields blank for automatic portions.</p>
+                    <div id="advancedRows"></div>
+                    <label>Add ingredients<input id="advancedSearch" type="search" placeholder="Search by name or category"></label>
+                    <div id="advancedMatches"></div>
+                    <label class="check"><input type="checkbox" id="budget">Minimize grocery costs after matching goals</label>
+                    <details><summary>Pantry &amp; meal ideas</summary>
+                        <p class="muted">Use Pantry g for stock across the batch. Extra amounts go on the shopping list. Repeated stock across combined plans counts once. Suggestions replace rows using a curated list.</p>
+                        <label class="check"><input id="pantryOnly" type="checkbox">Use only stock on hand</label>
+                        <label class="check"><input id="plants" type="checkbox">Plant-based ideas</label>
+                        <label>Exclude names, comma separated<input id="exclude" placeholder="e.g. pork, pasta"></label>
+                        <small>Name filters cannot check allergens or cross-contact.</small>
+                        <button class="secondary" id="suggest" type="button">Suggest combinations</button>
+                        <div id="ideas"></div>
+                    </details>
+                    <p id="advancedError" role="alert"></p>
+                    <button>Calculate advanced plan</button>
+                </form>
+            </details>
             <p id="message" role="alert"></p>
 
-            <div id="results" tabindex="-1" aria-label="Meal plan results"></div>
+            <div id="results" tabindex="-1" aria-label="Meal plan results"></div></div>
 
         </section>
 
@@ -146,6 +193,12 @@
 
             <h2>Saved plans</h2>
 
+            <div class="fields">
+                <label>Find plans<input type="search" id="savedQuery"></label>
+                <label>Sort<select id="savedSort"><option>Newest</option><option value="favorite">Favorites first</option><option value="name">Name</option><option value="calories">Calories</option></select></label>
+            </div>
+            <details id="history"></details>
+            <button id="undo" hidden>Undo deletion</button>
             <div id="savedList"></div>
 
         </section>
@@ -156,8 +209,13 @@
             <h2>Settings</h2>
             <div class="panel">
 
+                <details><summary>Back up &amp; restore</summary>
+                <button id="backup">Export backup</button>
+                <label>Restore from JSON<input id="restore" type="file" accept=".json,application/json"></label>
+                </details>
                 <label for="units">Shopping units</label>
                 <select id="units">
+                    <option value="oz">Ounces</option>
                     <option value="both">Pounds and grams</option>
                     <option value="lb">Pounds</option>
                     <option value="g">Grams</option>
@@ -165,6 +223,7 @@
 
                 <label for="theme">Appearance</label>
                 <select id="theme">
+                    <option value="system">Use device appearance</option>
                     <option value="dark">Dark Mode</option>
                     <option value="light">Light Mode</option>
                 </select>
@@ -182,6 +241,7 @@
                 <div id="prices"></div>
                 </details>
 
+                <label id="feedback" class="check" hidden><input id="haptics" type="checkbox">Haptic feedback</label>
                 <button type="button" id="saveSettings">
                     Save preferences
                 </button>
@@ -192,7 +252,9 @@
                 <h3>Custom ingredients</h3>
                 <p class="muted">USDA foods are built in. Your label entries are saved only on this device.</p>
                 <button class="secondary" id="newLabel"><svg aria-hidden="true"><use href="#i-plus"/></svg> Add ingredient</button>
+                <label hidden id="scan">Scan label · processed on device<input id="photo" type="file" accept="image/*" capture="environment"></label>
                 <form id="labelForm" hidden>
+                    <label class="check" id="review" hidden><input id="reviewCheck" type="checkbox">I checked the serving and all four values against the label.</label>
                     <label for="labelName">Ingredient name</label>
                     <input id="labelName" name="name" maxlength="80" required>
                     <label for="category">Use as</label>
@@ -252,6 +314,9 @@
 
     </nav>
 
+    <script src="persistence.js"></script>
+    <script src="prep.js"></script>
+    <script src="planning.js"></script>
     <script src="ingredients.js"></script>
     <script src="shopping.js"></script>
     <script src="script.js"></script>

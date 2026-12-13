@@ -4,7 +4,7 @@
 async function nativeStorage(preferences, local, warn) {
     const cache = new Map();
     const writes = new Map();
-    for (const name of ["saved", "custom", "checked", "settings"]) {
+    for (const name of ["saved", "custom", "checked", "settings", "library", "session", "prep", "cart", "tutorial"]) {
         const key = "macroprep." + name;
         const {value} = await preferences.get({key});
         const pending = local.getItem(key + ".pending");
@@ -16,6 +16,10 @@ async function nativeStorage(preferences, local, warn) {
         local.removeItem(key + ".pending");
     }
     return {
+        async flush() {
+            await Promise.all(writes.values());
+            for(const key of writes.keys()) if(local.getItem(key+".pending")!==null) throw Error("Write pending");
+        },
         getItem(key) { return cache.get(key) ?? null; },
         setItem(key, value) {
             // Keep a recovery copy until the native write completes, in order per key.

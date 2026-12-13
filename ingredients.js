@@ -84,6 +84,8 @@ function refreshCatalog() {
 function editLabel(label) {
     const form = $("labelForm");
     form.reset();
+    $("review").hidden=true;
+    $("reviewCheck").required=false;
     form.hidden = !label;
     if (!label) return;
     form.dataset.key = label.key || "";
@@ -123,6 +125,7 @@ function saveLabel(event) {
 
 function setupIngredients(database) {
     catalog = database;
+    setupScanner();
     const stored = read("custom", []);
     custom = Array.isArray(stored) ? stored.filter(validLabel) : [];
     $("newLabel").onclick = () => editLabel({});
@@ -155,7 +158,15 @@ function setupIngredients(database) {
     $("matches").onclick = event => {
         const button = event.target.closest("button");
         if (!button) return;
-        const {group, key} = button.dataset;
+        const {group, key, star} = button.dataset;
+        if(star) {
+            const list=library.favorites;
+            library.favorites=list.includes(star)?list.filter(k=>k!==star):[...list,star];
+            write("library",library);
+            showMatches();
+            return;
+        }
+        $("filters").open=false;
         $("ingredientSearch").value = "";
         showMatches();
         if (extraGroups.includes(group)) addVegetable(key);
@@ -164,6 +175,7 @@ function setupIngredients(database) {
             updateFields();
             $(groups[group]).focus();
         }
+        rememberPlan();
     };
     refreshCatalog();
 }
@@ -189,7 +201,8 @@ function indexFoods() {
 
 function searchFoods(query) {
     if (!searchIndex) indexFoods();
-    const phrase = normalizeSearch(query);
+    const phrase = normalizeSearch(query).replace(/\byoghurt\b/g,"yogurt")
+        .replace(/\bchick peas\b/g,"chickpeas").replace(/\bprawns?\b/g,"shrimp");
     const words = phrase.split(" ");
     const direct = [], other = [];
     for (const entry of searchIndex) {
@@ -204,13 +217,16 @@ function showMatches() {
     const query = $("ingredientSearch").value.trim();
     const list = $("matches");
     list.replaceChildren();
-    if (!query) return;
-    const results = searchFoods(query);
+    if (!library || (!query && !$("filters").open)) return;
+    const results = $("filters").open ? filterLibrary(searchFoods(query),$("foodMode").value,
+        $("foodCategory").value,$("foodSub").value,library) : searchFoods(query);
     list.innerHTML = results.slice(0, 30).map(({group, key, food}) =>
-        `<button type="button" class="secondary" data-group="${group}" data-key="${esc(key)}">
+        `<div class="match"><button type="button" class="secondary" data-group="${group}" data-key="${esc(key)}">
             ${esc(foodLabel(food))}
             <small>${esc(food.subcategory || groupNames[group])} · ${food.custom ? "Custom" : "USDA"}</small>
-        </button>`).join("") || "<p>No matches. Add a custom ingredient in Settings.</p>";
+            <small>${preview(food)}</small>
+        </button><button type="button" class="secondary" aria-label="Favorite ${esc(food.name)}"
+            aria-pressed="${library.favorites.includes(key)}" data-star="${esc(key)}">${library.favorites.includes(key)?"★":"☆"}</button></div>`).join("") || "<p>No matches. Add a custom ingredient in Settings.</p>";
     if (results.length > 30) list.insertAdjacentHTML("beforeend",
         `<p class="muted">Showing 30 of ${results.length}. Type more to narrow your search.</p>`);
     list.scrollTop = 0;
@@ -232,7 +248,7 @@ function addVegetable(key, grams, focus = true) {
         <button type="button" class="secondary" aria-label="Remove ${esc(food.name)}">×</button>`;
     const field = row.querySelector("input");
     field.value = grams;
-    row.querySelector("button").onclick = () => row.remove();
+    row.querySelector("button").onclick = () => {row.remove(); rememberPlan();};
     $("vegRows").append(row);
     if (focus) field.focus();
 }
@@ -277,4 +293,94 @@ function labelChanged(item, inputs) {
     return !sameGroup || latest.name !== item.food.name ||
         latest.cookingYield !== item.food.cookingYield ||
         nutrients.some(key => latest[key] !== item.food[key]);
+}
+
+let library;
+function filterLibrary(entries, mode, group, sub, prefs) {
+    const result=entries.filter(e=>(!group || e.group===group) && (!sub || e.food.subcategory===sub) &&
+        (!mode || (mode==="custom" ? e.food.custom : mode==="favorites" ?
+        prefs.favorites.includes(e.key) : mode==="recent" ? prefs.recent.includes(e.key) : prefs.counts[e.key]>0)));
+    if(mode==="recent") result.sort((a,b)=>prefs.recent.indexOf(a.key)-prefs.recent.indexOf(b.key));
+    if(mode==="frequent") result.sort((a,b)=>prefs.counts[b.key]-prefs.counts[a.key]);
+    return result;
+}
+
+function setupLibrary() {
+    library=read("library",{favorites:[],recent:[],counts:{}});
+    const category=$("foodCategory"), sub=$("foodSub");
+    for(const k of categories) category.add(new Option(groupNames[k],k));
+    category.onchange=()=>{
+        sub.length=1;
+        const names=searchIndex.filter(e=>!category.value||e.group===category.value).map(e=>e.food.subcategory);
+        for(const name of [...new Set(names.filter(Boolean))].sort()) sub.add(new Option(name,name));
+        showMatches();
+    };
+    category.onchange();
+    sub.onchange=$("foodMode").onchange=showMatches;
+    $("filters").ontoggle=showMatches;
+}
+
+function logFoods(plan) {
+    rememberPlan(true);
+    const keys=plan.items.map(i=>i.key);
+    library.recent=[...new Set([...keys,...library.recent])].slice(0,20);
+    for(const key of keys) library.counts[key]=(library.counts[key]||0)+1;
+    write("library",library);
+}
+
+function preview(food) {
+    return food.calories+" kcal · P "+fmt(food.protein)+" · C "+fmt(food.carbs)+" · F "+fmt(food.fat)+" g / 100 g";
+}
+
+// Conservative single-column English labels. Never infer grams from volume.
+function labelValues(text) {
+    if (/amount per container|per 100\s*g/i.test(text)) return {};
+    const values={};
+    const rules={
+        serving:/serving size[^\n]{0,55}?\b(\d+(?:\.\d+)?)\s*g\b/i,
+        calories:/^\s*calories\s*[: ]?\s*(\d+(?:\.\d+)?)\s*(?:kcal)?\s*$/im,
+        protein:/^\s*protein\s*(\d+(?:\.\d+)?)\s*g\b/im,
+        carbs:/^\s*total carbohydrate[s]?\s*(\d+(?:\.\d+)?)\s*g\b/im,
+        fat:/^\s*total fat\s*(\d+(?:\.\d+)?)\s*g\b/im
+    };
+    for (const [k,rule] of Object.entries(rules)) {
+        const match=text.match(rule);
+        if(match) values[k]=Number(match[1]);
+    }
+    return values;
+}
+
+function setupScanner() {
+    const device=globalThis.Capacitor?.Plugins?.PrepDevice;
+    if(!device) return;
+    $("scan").hidden=false;
+    $("photo").onchange=async e=>{
+        const file=e.target.files[0];
+        if(!file) return;
+        e.target.value="";
+        const url=URL.createObjectURL(file);
+        const status=$("labelStatus");
+        status.textContent="Reading label on this device…";
+        try {
+            const img=new Image();
+            img.src=url;
+            await img.decode();
+            const scale=Math.min(1,2000/Math.max(img.width,img.height));
+            const canvas=document.createElement("canvas");
+            canvas.width=img.width*scale; canvas.height=img.height*scale;
+            canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+            const {text}=await device.recognize({image:canvas.toDataURL("image/jpeg",.92).split(",")[1]});
+            const fields=labelValues(text);
+            if(!Object.keys(fields).length) throw Error();
+            if(!$("labelForm").hidden && !confirm("Replace the current label draft?")) {
+                status.textContent="Scan canceled."; return;
+            }
+            editLabel(fields);
+            $("review").hidden=false;
+            $("reviewCheck").required=true;
+            $("labelError").textContent="Check each value against one serving. Fill in missing fields.";
+        } catch {
+            status.textContent="Could not read a single serving. Try a clear English label or enter it manually.";
+        } finally { URL.revokeObjectURL(url); }
+    };
 }

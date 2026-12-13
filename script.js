@@ -59,8 +59,9 @@ if (!isRecord(checked)) checked = {};
 
 const preferences = read("settings", {});
 let settings = {
-    units: ["g", "lb"].includes(preferences.units) ? preferences.units : "both",
-    theme: preferences.theme === "light" ? "light" : "dark",
+    units: ["g", "lb", "oz"].includes(preferences.units) ? preferences.units : "both",
+    theme: ["light","system"].includes(preferences.theme)?preferences.theme:"dark",
+    haptics: preferences.haptics===true,
     prices: {}
 };
 if (isRecord(preferences.prices)) {
@@ -183,10 +184,28 @@ async function loadFoods() {
             }
         }
         setupIngredients(database);
+        setupAdvanced();
+        setupLibrary();
+        setupPersistence();
+        loadPrep();
+        resumeButton();
+        $("resume").onclick=renderPrep;
 
         $("units").value = settings.units;
         $("theme").value = settings.theme;
 
+        $("loading").hidden=true;
+        $("tutorial").hidden=!!read("tutorial",false) || !!current || saved.length>0;
+        $("skip").onclick=$("begin").onclick=()=>{
+            write("tutorial",true); $("tutorial").hidden=true;
+        };
+        const device=globalThis.Capacitor?.Plugins?.PrepDevice;
+        $("feedback").hidden=!device;
+        $("haptics").checked=settings.haptics;
+        if(device) document.addEventListener("click",e=>{
+            if(settings.haptics && e.target.closest("button")) device.tap().catch(()=>{});
+        });
+        matchMedia("(prefers-color-scheme: light)").addEventListener("change",applyTheme);
         applyTheme();
         updateFields();
 
@@ -196,6 +215,7 @@ async function loadFoods() {
         renderShopping();
 
     } catch (error) {
+        $("loading").hidden=true;
         $("message").textContent =
             "Unable to start MacroPrep. Check the food database and reload.";
 
@@ -453,7 +473,7 @@ function generateMealPlan(event) {
         });
 
         $("message").textContent = "";
-
+        logFoods(current);
         renderPlan();
         renderShopping();
         showResults();
@@ -507,24 +527,28 @@ function portionText(item, plan) {
 
 function renderPlan() {
     if (!current) return;
+    rememberPlan();
     const p = current;
     $("results").innerHTML = `
         <div class="panel">
             <p class="eyebrow">${p.meals} ${p.meals === 1 ? "meal" : "meals"} · Nutrition per meal</p>
             <h3>${esc(p.name)}</h3>
             ${macroCards(p.totals)}
+            ${targetReport(p)}
+            ${p.items.some(i=>i.raw>750 || i.cooked>900) || p.items.reduce((s,i)=>s+i.cooked,0)>1200 ? '<p role="alert">Large portion. Check the units and targets before cooking.</p>' : ""}
             ${p.inputs?.proteinGoal === null ? '<p class="muted">Auto portions · Remaining calories split 50/50 between the protein and carb sources.</p>' : ""}
             <details>
                 <summary>Nutrition by ingredient · per meal</summary>
                 ${p.items.map(ingredientDetails).join("")}
             </details>
+            ${batchSummary(p)}
             <h3>Portions per meal</h3>
             ${p.items.map(item => `
                 <div class="row">
                     <span>${esc(item.food.name)}
                         <br><small>${fmt(item.raw)} g · ${esc(item.food.weightBasis || "as entered")}</small>
                     </span>
-                    <strong>${portionText(item, p)}</strong>
+                    <strong>${portionText(item, p)}${item.method?"<br><small>"+esc(item.method)+"</small>":""}</strong>
                 </div>`).join("")}
             ${p.items.some(i => i.cooked === null && !p.actual[i.key]) ?
                 '<p class="muted">No verified yield for items marked “Weigh batch”. Enter finished weights below or divide each batch equally.</p>' : ""}
@@ -546,7 +570,7 @@ function renderPlan() {
 
             <p class="muted">
                 Nutrition uses the listed input weights. Cooked portions are estimates unless measured.
-                Drained fat and discarded juices may change nutrition.
+                Drained fat and discarded juices may change nutrition. Refrigerate within 2 hours (1 hour above 90°F).
             </p>
 
             <details>
@@ -585,7 +609,9 @@ function renderPlan() {
 
             <details>
 
-                <summary>Cooking instructions</summary>
+                <summary>Cooking instructions &amp; methods</summary>
+                ${p.inputs?.mode==="advanced" ? "<p>Change methods in Advanced and recalculate to respect locks.</p>" :
+                    p.items.map(i=>methodPicker(i.key,i.food,i.method)).join("")}
 
                 <p class="muted">
                     Rinse fresh produce under running water unless labeled ready to eat.
@@ -598,7 +624,7 @@ function renderPlan() {
 
                         <li>
                             ${esc(item.food.name)}:
-                            ${esc(item.food.instructions)}
+                            ${esc(cookText(item))}
                         </li>
 
                     `).join("")}
@@ -625,6 +651,7 @@ function renderPlan() {
 
             <div class="actions">
 
+                <button id="startPrep">Start meal prep</button>
                 <button id="savePlan">
                     Save plan
                 </button>
@@ -639,6 +666,15 @@ function renderPlan() {
 
     `;
 
+    for (const select of $("results").querySelectorAll("[data-method]")) {
+        select.onchange=()=>{
+            const item=p.items.find(i=>i.key===select.dataset.method);
+            item.method=select.value;
+            item.cooked=item.raw*yieldFor(item.key,item.food,item.method);
+            renderPlan();
+            showResults();
+        };
+    }
     // Update actual cooked portion sizes
     $("actualApply").onclick = () => {
 
@@ -671,6 +707,7 @@ function renderPlan() {
         showResults();
     };
 
+    $("startPrep").onclick=startPrep;
     // Save meal plan
     $("savePlan").onclick = () => {
 
@@ -692,6 +729,7 @@ function renderPlan() {
 
         if (write("saved", next)) {
             saved = next;
+            rememberPlan();
 
             $("savePlan").textContent = "Saved";
         }
@@ -703,12 +741,14 @@ function renderPlan() {
     $("toShopping").onclick = () => {
         combinedIds = [];
 
+        rememberPlan();
         navigate("shopping");
     };
 }
 
 // Format shopping weights
 function weight(grams) {
+    if(settings.units==="oz" && grams>=0.5) return fmt(grams*16/LB,2)+" oz";
 
     if (grams > 0 && grams < 0.5) return "Under 1 g";
     if (settings.units === "g" || (grams > 0 && grams < LB * 0.005)) {
@@ -726,6 +766,12 @@ function weight(grams) {
 
 // Recover the original form values, including plans saved before inputs were stored.
 function restoreForm(plan) {
+    if (plan.inputs?.mode === "advanced") {
+        advancedDraft=plan.inputs;
+        $("advanced").open=true;
+        fillAdvanced({...plan.inputs,name:plan.name});
+        return;
+    }
     const input = isRecord(plan.inputs) ? plan.inputs : {};
     const find = category => plan.items.find(item => Object.hasOwn(foods[category], item.key));
     const protein = find("proteins");
@@ -759,6 +805,8 @@ function restoreForm(plan) {
 
 // Display saved meal plans
 function renderSaved() {
+    savedTools();
+    const visible=visiblePlans($("savedQuery").value,$("savedSort").value);
 
     if (!saved.length) {
         $("savedList").innerHTML = `<div class="panel empty">
@@ -770,7 +818,8 @@ function renderSaved() {
     }
     $("savedList").innerHTML = `
         <button id="combine" disabled>Combine shopping lists</button>
-        ${saved.map(plan => `
+        ${visible.length?"":"<p>No matching plans.</p>"}
+        ${visible.map(plan => `
             <article class="panel savedCard">
                 <label class="check">
                     <input type="checkbox" ${saved.length === 1 ? "hidden" : ""} data-select="${esc(plan.id)}">
@@ -785,7 +834,11 @@ function renderSaved() {
                         aria-label="Delete ${esc(plan.name)}">${icon("trash")}</button>
                 </div>
                 <details>
-                    <summary>Rename</summary>
+                    <summary>Manage plan</summary>
+                    <div class="actions">
+                    <button data-plan="${plan.id}" data-manage="edit">Edit</button>
+                    <button data-plan="${plan.id}" data-manage="copy">Duplicate</button>
+                    <button data-plan="${plan.id}" data-manage="star">${plan.favorite?"Unfavorite":"Favorite"}</button></div>
                     <form data-rename="${esc(plan.id)}">
                         <label>Plan name<input value="${esc(plan.name)}" maxlength="100" required></label>
                         <button>Save name</button>
@@ -797,6 +850,7 @@ function renderSaved() {
         button.onclick = () => {
             combinedIds = [];
             const key = button.dataset.open || button.dataset.shop;
+            editing=null; $("cancelEdit").hidden=true;
             current = structuredClone(saved.find(plan => plan.id === key));
             restoreForm(current);
             const changed = current.items.some(item => labelChanged(item, current.inputs));
@@ -827,10 +881,11 @@ function renderSaved() {
                 );
 
                 if (!write("saved", next)) return;
+                removed=saved.find(p=>p.id===button.dataset.delete);
                 saved = next;
                 selectedPlans.delete(button.dataset.delete);
                 combinedIds = combinedIds.filter(key => key !== button.dataset.delete);
-                clearChecks(button.dataset.delete, true);
+                rememberPlan();
                 renderShopping();
 
                 renderSaved();
@@ -839,13 +894,16 @@ function renderSaved() {
 }
 
 // Apply light or dark theme
+function lightMode(theme,systemLight) {
+    return theme==="light" || (theme==="system" && systemLight);
+}
 function applyTheme() {
 
     document.body.classList.toggle(
 
         "light",
 
-        settings.theme === "light"
+        lightMode(settings.theme,matchMedia("(prefers-color-scheme: light)").matches)
 
     );
 }
@@ -924,6 +982,7 @@ function saveSettings() {
         units: $("units").value,
 
         theme: $("theme").value,
+        haptics: $("haptics").checked,
 
         prices
 
@@ -932,6 +991,7 @@ function saveSettings() {
     if (!write("settings", next)) return;
     settings = next;
     applyTheme();
+    if(current) renderPlan();
     renderShopping();
     $("saveSettings").textContent = "Saved";
     $("priceGroup").open = false;
@@ -940,6 +1000,7 @@ function saveSettings() {
 
 // Navigation between pages
 function navigate(page) {
+    if (!$("prep").hidden) exitPrep();
 
     document.querySelectorAll(".page").forEach(section => {
 
@@ -1016,3 +1077,20 @@ document.querySelectorAll("nav button").forEach(button => {
 
 // Start application
 loadFoods();
+
+// Native keyboard resize and browser visual viewport changes finish after focus.
+function revealField() {
+    const field = document.activeElement;
+    if (!field?.matches("input,select,textarea")) return;
+    const area = $("pageScroll").getBoundingClientRect();
+    const rect = field.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const bottom = Math.min(area.bottom, viewport ? viewport.height + viewport.offsetTop : area.bottom);
+    if (rect.bottom > bottom - 12) $("pageScroll").scrollTop += rect.bottom - bottom + 20;
+    else if (rect.top < area.top + 12) $("pageScroll").scrollTop += rect.top - area.top - 20;
+}
+if (typeof window !== "undefined") {
+    window.visualViewport?.addEventListener("resize", revealField);
+    window.addEventListener("resize", revealField);
+    document.addEventListener("focusin", () => requestAnimationFrame(revealField));
+}

@@ -203,18 +203,90 @@ async function run(html, width, theme) {
     check(get("#results").textContent.includes("g · cooked") &&
         !get("#results").textContent.includes("Weigh dry."), "Old buckwheat basis corrected");
     checkResults();
+    get("#advanced").open=true;
+    const add=text=>{
+        const search=get("#advancedSearch");
+        search.value=text;
+        search.dispatchEvent(new Event("input"));
+        check(get("[data-add]"),"Advanced search");
+        get("[data-add]").click();
+    };
+    add("chicken breast");
+    add("white rice");
+    get("[data-field=lock]").value="200";
+    get("[data-basis]").selectedIndex=1;
+    get("#goal-protein").value="60";
+    get("#advancedName").value="Test bowl";
+    get("#advancedForm").requestSubmit();
+    check(get("#results").textContent.includes("Closest alternative"),"Locked protein excess");
+    checkResults();
+    fits("Advanced");
+    get("#savePlan").click();
+    get("#startPrep").click();
+    check(all("[data-task]").length>0,"Prep tasks");
+    for(const task of all("[data-task]")) task.click();
+    get("#nextPrep").click();
+    get("#pause").click();
+    await load();
+    check(get("#results").textContent.includes("Test bowl"),"Automatic restoration");
+    get("#resume").click();
+    check(get("#prep").textContent.includes("Step 2"),"Resume cooking");
+    for(const task of all("[data-task]")) task.click();
+    get("#nextPrep").click();
+    const batch=get("[data-batch]");
+    batch.value="1000";
+    batch.dispatchEvent(new Event("input"));
+    get("#nextPrep").click();
+    check(get("#prep").textContent.includes("200.0 g measured"),"Prep division");
+    for(const task of all("[data-task]")) task.click();
+    get("#nextPrep").click();
+    check(get("#prep").textContent.includes("Prep complete"),"Completion");
+    get("#nextPrep").click();
+    page("saved");
+    get("#savedQuery").value="Test bowl";
+    get("#savedQuery").dispatchEvent(new Event("input"));
+    get("[data-manage=copy]").click();
+    check(all("[data-open]").length===2,"Duplicate");
+    get("[data-delete]").click();
+    get("#undo").click();
+    check(all("[data-open]").length===2,"Undo delete");
+    page("shopping");
+    get("[data-adjust] [value=all]").click();
+    check(get("#groceryList").textContent.includes("Already owned"),"Own all");
+    fits("Adjusted list");
+    page("settings");
+    const app=frame.contentWindow;
+    const backup=JSON.parse(JSON.stringify(app.backupData()));
+    check(app.validBackup(backup),"Full backup validation");
+    check(backup.session.current && backup.saved.length>0,"Backup includes current and saved plans");
+    page("planner");
+    get("#filters").open=true;
+    get("#ingredientSearch").value="avocado";
+    get("#ingredientSearch").dispatchEvent(new Event("input"));
+    get("[data-star]").click();
+    get("#foodMode").value="favorites";
+    get("#foodMode").dispatchEvent(new Event("change"));
+    check(all("[data-star]").length===1,"Favorite filter");
+    page("saved");
+    get("[data-manage=star]").click();
+    check(get("[data-manage=star]").textContent==="Unfavorite","Favorite plan");
+    get("[data-manage=edit]").click();
+    get("#goal-calories").value="820";
+    get("#advancedForm").requestSubmit();
+    get("#savePlan").click();
+    check(JSON.parse(memory.get("macroprep.saved")).length===backup.saved.length,"Edit in place");
     frame.remove();
 }
 
 (async () => {
     const html = await (await fetch("../index.html")).text();
     for (const theme of ["dark","light"]) {
-        for (const width of [320,375,390,430,768]) {
+        for (const width of [320,375,390,430,768,1280]) {
             result.textContent = theme + " " + width;
             await run(html,width,theme);
         }
     }
-    result.textContent = "PASS · all workflows at 5 widths in both themes";
-})().catch(error=>result.textContent += " FAIL " + error.stack);
+    result.textContent = "PASS · all workflows at 6 widths in both themes";
+})().catch(error=>result.textContent += " FAIL " + error.message+" "+error.stack);
 </script>
 </html>

@@ -58,3 +58,12 @@ test('recover a failed native write from its pending copy', async () => {
     assert.equal(f.disk.get('macroprep.custom'),'[42]');
     assert.equal(f.web.has('macroprep.custom.pending'),false);
 });
+
+test('native session, prep and cart survive a browser cache reset',async()=>{
+    const f=fixture(),storage=await f.start();
+    for(const key of ['session','prep','cart','tutorial','library']) storage.setItem('macroprep.'+key,'{"value":2}');
+    await storage.flush();
+    f.web.clear();
+    const next=await f.start();
+    for(const key of ['session','prep','cart','tutorial','library']) assert.equal(next.getItem('macroprep.'+key),'{"value":2}');
+});

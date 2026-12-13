@@ -12,19 +12,26 @@ function aggregate(plans) {
             const row = byKey.get(key) || {key, name: foodLabel(item.food), grams: 0, owned: 0};
             const grams = item.raw * plan.meals;
             row.grams += grams;
-            if (plan.ownedKey === key) row.owned += grams;
+            // A repeated stock entry describes the same pantry supply.
+            const stock=plan.inputs?.rows?.find?.(r=>r.key===key)?.stock;
+            const available=plan.ownedKey===key?grams:positive(stock)?stock:0;
+            row.owned=Math.max(row.owned,available);
             byKey.set(key, row);
         }
     }
     return [...byKey.values()];
 }
 
-function shoppingSummary(plans, prices) {
+function shoppingSummary(plans, prices, edits={}) {
     const items = aggregate(plans);
     const meals = plans.reduce((sum, plan) => sum + plan.meals, 0);
     let cost = 0, missing = 0, priced = 0;
     for (const item of items) {
-        item.needed = Math.max(0, item.grams - item.owned);
+        const edit=edits[item.key]||{};
+        item.owned=Math.min(item.grams,edit.owned??item.owned);
+        const required=Math.max(0,item.grams-item.owned);
+        item.needed=edit.buy??required;
+        item.short=Math.max(0,required-item.needed);
         if (!item.needed) continue;
         const price = prices[item.key];
         if (Number.isFinite(price) && price >= 0) {
@@ -41,9 +48,11 @@ function shoppingSummary(plans, prices) {
 function shoppingText(summary, marked) {
     const lines = ["MacroPrep · " + summary.title, summary.meals + " meals · use the listed weight basis"];
     for (const item of summary.items) {
+        const dept=department(item.key);
+        if(!lines.includes(dept)) lines.push(dept);
         const check = marked[item.key] ? "[x]" : "[ ]";
         const owned = item.owned ? " (owned: " + weight(item.owned) + ")" : "";
-        lines.push(check + " " + item.name + " — " + weight(item.needed) + owned);
+        lines.push(check + " " + item.name + " — " + weight(item.needed) + owned + (item.short?" · short "+weight(item.short):""));
     }
     lines.push(summary.total);
     if (summary.missing) lines.push(summary.missing + " unpriced item(s)");
@@ -69,9 +78,11 @@ async function exportList(text, share, api) {
 function renderShopping() {
     const plans = combinedIds.length ? saved.filter(p => combinedIds.includes(p.id)) :
         current ? [current] : [];
-    const summary = shoppingSummary(plans, settings.prices);
-    const {title, items, meals, total, priced, cost, missing} = summary;
     const scope = plans.map(p => p.id).sort().join(":");
+    const cart=read("cart",{});
+    const summary = shoppingSummary(plans, settings.prices,cart[scope]);
+    const {title, items, meals, total, priced, cost, missing} = summary;
+    items.sort((a,b)=>department(a.key).localeCompare(department(b.key)));
     let marked = isRecord(checked[scope]) ? checked[scope] : {};
     const list = $("groceryList");
     if (!items.length) {
@@ -91,7 +102,8 @@ function renderShopping() {
             <strong id="progress" aria-live="polite"></strong>
             <button id="resetChecks">Clear checks</button>
         </div>
-        ${items.map(item => `
+        ${items.map((item,index) => `
+            ${!index || department(item.key)!==department(items[index-1].key)?'<h3>'+department(item.key)+'</h3>':""}
             <div class="row">
                 <label class="check ${marked[item.key] ? "checked" : ""}">
                     <input type="checkbox" data-key="${esc(item.key)}" ${marked[item.key] ? "checked" : ""}>
@@ -99,10 +111,16 @@ function renderShopping() {
                     ${item.owned ? `<br><small>Already owned: ${weight(item.owned)}</small>` : ""}</span>
                 </label>
                 <strong>${weight(item.needed)}</strong>
-            </div>`).join("")}
+            </div>
+            <details><summary>Required ${weight(item.grams)} · adjust</summary>
+            <form data-adjust="${item.key}">
+            <div class="fields"><label>Owned g<input name="owned" type="number" min="0" step="any" max="20000000" value="${cart[scope]?.[item.key]?.owned??""}" placeholder="${fmt(item.owned)}"></label>
+            <label>Buy g<input name="buy" type="number" min="0" max="20000000" step="any" value="${cart[scope]?.[item.key]?.buy??""}" placeholder="Automatic"></label></div>
+            <div class="actions"><button>Apply</button><button class="secondary" value="all">Own all</button></div>
+            </form></details>${item.short?'<p role="alert">Short by '+weight(item.short)+'</p>':""}`).join("")}
         <p class="muted">Amounts are edible weights in the listed form. Allow for trimming, draining and package size. Prices must match that form.</p>
         ${plans.length > 1 && items.some(i => i.owned) ?
-            '<p class="muted">Each plan assumes its own supply of owned protein. Check your total stock.</p>' : ""}
+            '<p class="muted">Overlapping stock counts once. Check shared pantry amounts.</p>' : ""}
         ${priced || !missing ? `<h3 class="total">${total}</h3>` : ""}
         ${missing ? `<p class="muted">${missing} unpriced ${missing === 1 ? "ingredient" : "ingredients"}. Add prices in Settings.</p>` : ""}
         ${priced ? `<p>Priced ingredients per meal: $${fmt(cost / meals, 2)}</p>` : ""}
@@ -114,6 +132,18 @@ function renderShopping() {
         <textarea rows="8" aria-label="Shopping list text" id="manualList" readonly hidden></textarea>
     </div>`;
 
+    for(const form of list.querySelectorAll("[data-adjust]")) form.onsubmit=e=>{
+        e.preventDefault();
+        const key=form.dataset.adjust;
+        const edit={};
+        if(e.submitter?.value==="all") edit.owned=items.find(i=>i.key===key).grams;
+        else for(const k of ["owned","buy"]) if(form.elements[k].value!=="") edit[k]=Number(form.elements[k].value);
+        cart[scope]={...cart[scope],[key]:edit};
+        if(write("cart",cart)) {
+            renderShopping();
+            if(current && !combinedIds.length) renderPlan();
+        }
+    };
     // Update rows in place so a checkmark never moves keyboard focus.
     const boxes = list.querySelectorAll("[data-key]");
     function updateChecks() {
@@ -201,6 +231,7 @@ function setupSelection() {
     update();
     button.onclick = () => {
         combinedIds = [...selectedPlans];
+        rememberPlan();
         navigate("shopping");
     };
     for (const form of $("savedList").querySelectorAll("[data-rename]")) {
@@ -211,4 +242,17 @@ function setupSelection() {
             if (renamePlan(form.dataset.rename, input.value)) renderSaved();
         };
     }
+}
+
+function department(key) {
+    const entry=searchIndex?.find(e=>e.key===key);
+    if(!entry || entry.food.custom) return "Other";
+    const {group,food}=entry;
+    const sub=food.subcategory;
+    if(/fish|seafood/i.test(sub)) return "Seafood";
+    if(group==="dairy" || /yogurt|egg/i.test(sub)) return "Dairy & eggs";
+    if(group==="proteins") return sub==="Plant proteins"?"Pantry":"Meat & poultry";
+    if(["vegetables","fruits"].includes(group) || /roots/i.test(sub)) return "Produce";
+    if(group==="carbs" && !/bean|lentil|legume/i.test(sub)) return "Grains & bakery";
+    return "Pantry";
 }

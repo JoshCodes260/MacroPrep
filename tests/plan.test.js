@@ -13,7 +13,7 @@ const app = {
     fetch: () => new Promise(() => {}),
     database: foods
 };
-for (const file of ['ingredients.js', 'shopping.js', 'script.js']) {
+for (const file of ['persistence.js', 'prep.js', 'planning.js', 'ingredients.js', 'shopping.js', 'script.js']) {
     vm.runInNewContext(fs.readFileSync(require.resolve('../' + file), 'utf8'), app);
 }
 vm.runInNewContext('foods = database', app);
@@ -397,4 +397,147 @@ test('built-in portions always have a yield and measured batches override estima
     const p = plan({protein:'fdc175179', carbs:'fdc2058567', calories:832, proteinGoal:null});
     close(p.items[0].cooked, p.items[0].raw * 0.72);
     close(p.items[1].cooked, p.items[1].raw * 2.61);
+});
+
+test('cooking method factors use edible input weights and reject unsupported methods', () => {
+    const chop = foods.proteins.fdc168302;
+    close(app.yieldFor('fdc168302',chop,'Grill'),.85);
+    close(app.yieldFor('fdc168302',chop,'Braise'),.76);
+    assert.throws(()=>app.yieldFor('whiteRice',foods.carbs.whiteRice,'Grill'));
+});
+
+const advanced = (rows, targets={calories:800,protein:60}) =>
+    app.advancedPlan({mode:'advanced',rows,targets,meals:4});
+test('advanced solver meets exact targets and cooked locks or reports the gap',()=>{
+    const chicken={key:'chickenBreast'},rice={key:'whiteRice'};
+    const p=advanced([chicken,rice]);
+    close(p.totals.calories,800); close(p.totals.protein,60);
+    const q=advanced([{...chicken,lock:200,cooked:true},rice,{key:'carrots',min:50}]);
+    close(q.items[0].cooked,200);
+    assert.ok(q.totals.protein>60);
+    assert.match(app.targetReport(q),/Closest alternative/);
+    assert.throws(()=>advanced([{...chicken,lock:200,max:100}]));
+    assert.throws(()=>advanced([{...rice,min:-1}]));
+    assert.throws(()=>advanced([rice,rice]));
+});
+test('multiple mains, linked ratios, bounds and all four targets',()=>{
+    const rows=['chickenBreast','groundBeef','potatoes','whiteRice'].map((key,i)=>({key,ratio:i+1,min:5,max:450}));
+    const p=advanced(rows,{calories:800});
+    close(p.totals.calories,800);
+    p.items.forEach((item,i)=>close(item.raw,p.items[0].raw*(i+1)));
+    const q=advanced(rows,p.totals);
+    for(const k of Object.keys(p.totals)) close(q.totals[k],p.totals[k]);
+});
+
+test('food shortcuts sort and filter without changing search results',()=>{
+    const all=app.searchFoods('');
+    const prefs={counts:{whiteRice:5,chickenBreast:2},favorites:['whiteRice'],recent:['chickenBreast','whiteRice']};
+    assert.equal(app.filterLibrary(all,'frequent','','',prefs)[0].key,'whiteRice');
+    assert.equal(app.filterLibrary(all,'recent','','',prefs)[0].key,'chickenBreast');
+    assert.equal(app.filterLibrary(all,'favorites','carbs','Rice',prefs).length,1);
+    assert.equal(app.searchFoods('prawns')[0].key,'fdc175179');
+});
+
+test('batch totals scale all nutrients independently of cooked measurements',()=>{
+    const p=plan({});
+    p.actual.chickenBreast=456;
+    for(const k of Object.keys(p.totals)) close(app.batchTotals(p)[k],5*p.totals[k]);
+    assert.match(app.cookText({...p.items[0],method:'Grill'}),/165°F/);
+});
+
+test('paused prep validates step, saved quantities and checklist',()=>{
+    const state={plan:plan({}),step:2,done:['0-potatoes']};
+    assert.ok(app.validPrep(state));
+    assert.ok(!app.validPrep({...state,step:5}));
+    assert.ok(!app.validPrep({...state,done:null}));
+});
+
+test('backups accept snapshots and reject invalid prices, plans and duplicate IDs',()=>{
+    const p=plan({});
+    const data={app:'MacroPrep',version:1,saved:[p],custom:[],settings:{prices:{},units:'both',theme:'dark'},
+        checked:{},library:{favorites:[],counts:{},recent:[]},prep:null,session:{history:[],combinedIds:[],current:p},cart:{}};
+    assert.ok(app.validBackup(JSON.parse(JSON.stringify(data))));
+    assert.ok(!app.validBackup({...data,saved:[p,p]}));
+    assert.ok(!app.validBackup({...data,saved:[{...p,meals:-1}]}));
+    data.settings.prices.potatoes=-1;
+    assert.ok(!app.validBackup(data));
+});
+
+test('pantry is counted once and manual shopping edits affect costs only',()=>{
+    const p=advanced([{key:'potatoes',lock:200,stock:500}],{calories:500});
+    const both=app.shoppingSummary([p,p],{potatoes:2});
+    close(both.items[0].needed,1100);
+    const q=app.shoppingSummary([p,p],{potatoes:2},{potatoes:{owned:1000,buy:500}});
+    close(q.cost,1000/453.59237);
+    close(q.items[0].short,100);
+    close(p.items[0].raw,200);
+});
+
+test('budget chooses cheapest feasible food and respects stock and missing prices',()=>{
+    const input={rows:[{key:'whiteRice'},{key:'potatoes'}],meals:2,targets:{calories:365},budget:true};
+    assert.throws(()=>app.advancedPlan(input,{}),/price/);
+    const prices={potatoes:10,whiteRice:1};
+    close(app.advancedPlan(input,prices).items[0].raw,100);
+    input.rows[1].stock=200;
+    const p=app.advancedPlan(input,prices);
+    close(p.items.find(i=>i.key==='potatoes').raw,100);
+    close(p.totals.calories,365);
+});
+test('local meal suggestions respect plant and exclusion filters',()=>{
+    app.indexFoods();
+    const options=app.suggestions({rows:[],meals:3,targets:{calories:650}},true,'tofu, pasta',{favorites:['broccoli']},{});
+    assert.ok(options.length);
+    for(const opt of options) assert.doesNotMatch(opt.label,/chicken|pork|tofu|spaghetti|salmon/i);
+});
+
+test('single-serving OCR requires explicit gram amounts and leaves missing fields blank',()=>{
+    const fields=app.labelValues('Serving size 2 tbsp (32g)\nCalories 190\nTotal Fat 16g 21%\nTotal Carbohydrate 7g\nProtein 8g');
+    assert.deepEqual({...fields},{serving:32,calories:190,protein:8,carbs:7,fat:16});
+    assert.deepEqual({...app.labelValues('Serving size 2 oz\nProtein <1g')},{});
+    assert.deepEqual({...app.labelValues('Per 100 g\nCalories 101')},{});
+});
+
+test('system appearance follows the device while explicit themes override it',()=>{
+    assert.equal(app.lightMode('system',true),true);
+    assert.equal(app.lightMode('system',false),false);
+    assert.equal(app.lightMode('light',false),true);
+    assert.equal(app.lightMode('dark',true),false);
+});
+
+test('pantry-only caps every ingredient and rejects conflicting locks',()=>{
+    const input={meals:4,pantryOnly:true,targets:{calories:800},rows:[{key:'potatoes',stock:400},{key:'whiteRice',stock:100}]};
+    const p=app.advancedPlan(input);
+    close(p.items[0].raw,100);
+    close(p.items[1].raw,25);
+    input.rows[1].lock=26;
+    assert.throws(()=>app.advancedPlan(input));
+});
+test('full library: feasible targets reproduce all four totals without breaking limits',()=>{
+    const proteins=Object.keys(foods.proteins),carbs=Object.keys(foods.carbs);
+    for(let i=0;i<proteins.length;i++) {
+        const rows=[{key:proteins[i],min:10,max:300},{key:carbs[i%carbs.length],min:5,max:250},
+            {key:'carrots',lock:100},{key:'oliveOil',min:2,max:20}];
+        const totals={};
+        const records=[foods.proteins[rows[0].key],foods.carbs[rows[1].key],foods.vegetables.carrots,foods.fats.oliveOil];
+        for(const k of ['calories','protein','carbs','fat']) totals[k]=records.reduce((s,f,j)=>s+f[k]*[1.2,.7,1,.08][j],0);
+        const p=advanced(rows,totals);
+        for(const k of Object.keys(totals)) close(p.totals[k],totals[k]);
+        close(p.items[2].raw,100);
+    }
+});
+
+test('backup round trip includes advanced locks and rejects corrupted totals',async()=>{
+    const p=advanced([{key:'chickenBreast',lock:120},{key:'potatoes'}]);
+    p.inputs.mode='advanced';
+    const data={app:'MacroPrep',version:1,saved:[p],custom:[],settings:{prices:{},units:'oz',theme:'system'},
+        checked:{},library:{favorites:[],counts:{},recent:[]},prep:{plan:p,step:1,done:[]},
+        session:{history:[p],combinedIds:[],current:p},cart:{}};
+    const file={text:async()=>JSON.stringify(data),size:1000};
+    let asks=0;
+    app.confirm=()=>{asks++;return false;};
+    await app.importBackup(file);
+    assert.equal(asks,1);
+    p.totals.calories+=20;
+    await assert.rejects(app.importBackup(file));
+    assert.equal(asks,1);
 });

@@ -2,7 +2,7 @@
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 
 await mkdir('www', { recursive: true });
-for (const file of ['foods.json', 'style.css', 'ingredients.js', 'shopping.js', 'script.js', 'native.js']) {
+for (const file of ['foods.json', 'style.css', 'persistence.js', 'prep.js', 'planning.js', 'ingredients.js', 'shopping.js', 'script.js', 'native.js']) {
     await copyFile(file, 'www/' + file);
 }
 const html = await readFile('index.html', 'utf8');
