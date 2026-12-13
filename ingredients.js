@@ -1,0 +1,227 @@
+"use strict";
+
+// Food labels stay in their original serving units for editing.
+const groups = { proteins: "protein", carbs: "carbs", vegetables: "vegetables", fats: "fats" };
+const nutrients = ["calories", "protein", "carbs", "fat"];
+const labelFields = ["name", "category", "serving", ...nutrients, "yieldPercent"];
+let custom = [];
+let catalog;
+
+function fromLabel(label) {
+    if (typeof label.name !== "string" || !label.name.trim() || label.name.length > 80 ||
+        !Object.hasOwn(groups, label.category) || !positive(label.serving) ||
+        !positive(label.yieldPercent) || label.yieldPercent > 1000 ||
+        nutrients.some(k => !Number.isFinite(label[k]) || label[k] < 0)) {
+        throw Error("Enter a name, a positive serving weight and nonnegative nutrition values.");
+    }
+    const food = {
+        name: label.name.trim(), custom: true, cookingYield: label.yieldPercent / 100,
+        instructions: "Use the same weight basis as the label and follow the package directions."
+    };
+    for (const k of nutrients) food[k] = label[k] * 100 / label.serving;
+    if (nutrients.some(k => !Number.isFinite(food[k])) ||
+        food.calories > 1000 || food.protein + food.carbs + food.fat > 105 ||
+        (label.category === "proteins" && !positive(food.protein)) ||
+        (["proteins", "carbs"].includes(label.category) && !positive(food.calories))) {
+        throw Error("Check the serving weight and macros. Main ingredients need calories and protein sources need protein.");
+    }
+    return food;
+}
+
+function validLabel(label) {
+    if (!isRecord(label) || !/^custom_[a-z0-9]+$/.test(label.key)) return false;
+    try { fromLabel(label); return true; } catch { return false; }
+}
+
+function refreshCatalog() {
+    foods = {};
+    for (const group of Object.keys(groups)) foods[group] = { ...catalog[group] };
+    for (const label of custom) foods[label.category][label.key] = fromLabel(label);
+    for (const [group, target] of Object.entries(groups)) {
+        const previous = $(target).value;
+        populateDropdown(target, group, group === "vegetables" || group === "fats");
+        if (previous && Object.hasOwn(foods[group], previous)) $(target).value = previous;
+        else if (previous && previous !== "none") $(target).value = group === "fats" ? "none" : "";
+    }
+    $("vegetables").options[0].text = "Add vegetables";
+    const drafts = [...$("prices").querySelectorAll("input")].map(field => [field.id, field.value]);
+    renderPrices();
+    for (const [key, value] of drafts) if ($(key)) $(key).value = value;
+    updateFields();
+    showMatches();
+    $("customList").innerHTML = custom.map(label => `
+        <div class="customItem">
+            <strong>${esc(label.name)}</strong>
+            <p class="muted">${label.serving} g serving · ${fmt(fromLabel(label).calories)} kcal / 100 g</p>
+            <div class="actions">
+                <button class="secondary" data-edit="${label.key}">Edit</button>
+                <button class="danger" data-remove="${label.key}">Delete</button>
+            </div>
+        </div>`).join("");
+}
+
+function editLabel(label) {
+    const form = $("labelForm");
+    form.reset();
+    form.hidden = !label;
+    if (!label) return;
+    form.dataset.key = label.key || "";
+    for (const field of labelFields) {
+        if (label[field] !== undefined) form.elements.namedItem(field).value = label[field];
+    }
+    $("labelStatus").textContent = "";
+    $("labelError").textContent = "";
+    $("labelForm").scrollIntoView({block: "nearest"});
+    $("labelName").focus();
+}
+
+function saveLabel(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const label = {key: form.dataset.key || "custom_" + id()};
+    for (const field of labelFields) {
+        const value = form.elements.namedItem(field).value.trim();
+        label[field] = ["name", "category"].includes(field) ? value : Number(value);
+    }
+    try {
+        fromLabel(label);
+        if (custom.some(other => other.key !== label.key &&
+            other.name.toLowerCase() === label.name.toLowerCase())) throw Error("Choose a distinct name.");
+    } catch (error) {
+        $("labelError").textContent = error.message;
+        return;
+    }
+    const next = custom.filter(item => item.key !== label.key).concat(label);
+    if (!write("custom", next)) return;
+    custom = next;
+    editLabel(null);
+    refreshCatalog();
+    refreshVegetables();
+    $("labelStatus").textContent = "Saved " + label.name + " on this device.";
+}
+
+function setupIngredients(database) {
+    catalog = database;
+    const stored = read("custom", []);
+    custom = Array.isArray(stored) ? stored.filter(validLabel) : [];
+    $("newLabel").onclick = () => editLabel({});
+    $("cancelLabel").onclick = () => editLabel(null);
+    $("labelForm").onsubmit = saveLabel;
+    $("customList").onclick = event => {
+        const {edit, remove} = event.target.dataset;
+        if (edit) editLabel(custom.find(item => item.key === edit));
+        if (!remove || !confirm("Delete this ingredient? Saved meals keep their original values.")) return;
+        const next = custom.filter(item => item.key !== remove);
+        if (!write("custom", next)) return;
+        custom = next;
+        editLabel(null);
+        refreshCatalog();
+        refreshVegetables();
+        $("labelStatus").textContent = "Ingredient deleted.";
+    };
+    $("vegetables").onchange = event => {
+        addVegetable(event.target.value);
+        event.target.value = "none";
+    };
+    $("ingredientSearch").oninput = showMatches;
+    $("ingredientSearch").onkeydown = event => {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            $("matches").querySelector("button")?.click();
+        }
+    };
+    $("matches").onclick = event => {
+        const button = event.target.closest("button");
+        if (!button) return;
+        const {group, key} = button.dataset;
+        $("ingredientSearch").value = "";
+        showMatches();
+        if (group === "vegetables") addVegetable(key);
+        else {
+            $(groups[group]).value = key;
+            updateFields();
+            $(groups[group]).focus();
+        }
+    };
+    refreshCatalog();
+}
+
+function searchFoods(query) {
+    const words = query.toLowerCase().trim().split(/\s+/);
+    const matches = [];
+    for (const group of Object.keys(groups)) {
+        for (const [key, food] of Object.entries(foods[group])) {
+            const text = (food.name + " " + group + " " + (food.custom ? "custom" : key)).toLowerCase();
+            if (words.every(word => text.includes(word))) matches.push({group, key, food});
+        }
+    }
+    return matches;
+}
+
+function showMatches() {
+    const query = $("ingredientSearch").value.trim();
+    $("matches").innerHTML = query ? searchFoods(query).map(({group, key, food}) =>
+        `<button type="button" class="secondary" data-group="${group}" data-key="${esc(key)}">
+            ${esc(food.name)} <small>${group} · ${food.custom ? "Custom" : "USDA"}</small>
+        </button>`).join("") || "<p>No matches. Add a custom ingredient in Settings.</p>" : "";
+}
+
+function addVegetable(key, grams = 100, focus = true) {
+    if (!Object.hasOwn(foods.vegetables, key)) return;
+    const existing = $("veg-" + key);
+    if (existing) { existing.focus(); return; }
+    const food = foods.vegetables[key];
+    const row = document.createElement("div");
+    row.className = "vegRow";
+    row.innerHTML = `<label for="veg-${esc(key)}">${esc(food.name)}${food.custom ? " · Custom" : ""} (g per meal)</label>
+        <input type="number" inputmode="decimal" id="veg-${esc(key)}" data-veg="${esc(key)}" required
+            min="0.01" max="2000" step="any">
+        <button type="button" class="secondary" aria-label="Remove ${esc(food.name)}">×</button>`;
+    const field = row.querySelector("input");
+    field.value = grams;
+    row.querySelector("button").onclick = () => row.remove();
+    $("vegRows").append(row);
+    if (focus) field.focus();
+}
+
+function selectedVegetables() {
+    return [...$("vegRows").querySelectorAll("input")].map(field =>
+        ({key: field.dataset.veg, grams: Number(field.value)}));
+}
+
+function refreshVegetables() {
+    const rows = selectedVegetables();
+    $("vegRows").replaceChildren();
+    for (const row of rows) addVegetable(row.key, row.grams || "", false);
+}
+
+function breakdown(item) {
+    const values = {};
+    for (const k of nutrients) values[k] = item.raw * item.food[k] / 100;
+    return values;
+}
+
+function ingredientDetails(item) {
+    const n = breakdown(item);
+    const source = item.food.custom ? "User-entered label" :
+        Number.isInteger(item.food.fdcId) ? "USDA · " + item.food.fdcId : "Saved nutrition";
+    return `<details class="nutrition">
+        <summary>${esc(item.food.name)} · ${fmt(n.calories)} kcal</summary>
+        <p class="muted">${source} · ${fmt(item.raw)} g before cooking</p>
+        <p>Protein ${fmt(n.protein)} g · Carbs ${fmt(n.carbs)} g · Fat ${fmt(n.fat)} g</p>
+    </details>`;
+}
+
+// Reopening a plan never recalculates its stored nutrition.
+function labelChanged(item, inputs) {
+    if (!item.key.startsWith("custom_")) return false;
+    const label = custom.find(entry => entry.key === item.key);
+    if (!label) return true;
+    const latest = foods[label.category][item.key];
+    const field = {proteins: "protein", carbs: "carbs", fats: "fat"}[label.category];
+    const sameGroup = field ? inputs?.[field] === item.key :
+        Array.isArray(inputs?.vegetables) && inputs.vegetables.some(row => row?.key === item.key);
+    return !sameGroup || latest.name !== item.food.name ||
+        latest.cookingYield !== item.food.cookingYield ||
+        nutrients.some(key => latest[key] !== item.food[key]);
+}

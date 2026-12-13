@@ -1,0 +1,967 @@
+
+"use strict";
+
+const $ = id => document.getElementById(id);
+const LB = 453.59237;
+
+let foods;
+let current = null;
+
+// Read local storage
+function read(key, fallback) {
+    try {
+        return JSON.parse(
+            localStorage.getItem("macroprep." + key)
+        ) ?? fallback;
+    } catch {
+        return fallback;
+    }
+}
+
+// Write local storage
+function write(key, value) {
+    try {
+        localStorage.setItem(
+            "macroprep." + key,
+            JSON.stringify(value)
+        );
+
+        return true;
+
+    } catch {
+        alert("Unable to save on this device.");
+        return false;
+    }
+}
+
+// Validate stored data before displaying it. Older plans may lack form inputs.
+const isRecord = value => value !== null && typeof value === "object" && !Array.isArray(value);
+const isKey = value => typeof value === "string" && /^[a-zA-Z0-9_-]+$/.test(value);
+const positive = value => Number.isFinite(value) && value > 0;
+
+function validPlan(plan) {
+    return isRecord(plan) && isKey(plan.id) && typeof plan.name === "string" &&
+        Number.isInteger(plan.meals) && plan.meals >= 1 && plan.meals <= 100 &&
+        isRecord(plan.actual) && Object.values(plan.actual).every(positive) &&
+        ["calories", "protein", "carbs", "fat"].every(key =>
+            Number.isFinite(plan.totals?.[key]) && plan.totals[key] >= 0) &&
+        Array.isArray(plan.items) && plan.items.length > 0 &&
+        plan.items.every(item => isKey(item?.key) && positive(item.raw) &&
+            positive(item.cooked) && typeof item.food?.name === "string" &&
+            typeof item.food.instructions === "string") &&
+        (plan.leftover === null || (Number.isFinite(plan.leftover) && plan.leftover >= 0));
+}
+
+const storedPlans = read("saved", []);
+let saved = Array.isArray(storedPlans) ? storedPlans.filter(validPlan) : [];
+let checked = read("checked", {});
+if (!isRecord(checked)) checked = {};
+
+const preferences = read("settings", {});
+let settings = {
+    units: ["g", "lb"].includes(preferences.units) ? preferences.units : "both",
+    theme: preferences.theme === "light" ? "light" : "dark",
+    prices: {}
+};
+if (isRecord(preferences.prices)) {
+    for (const [key, price] of Object.entries(preferences.prices)) {
+        if (Number.isFinite(price) && price >= 0) settings.prices[key] = price;
+    }
+}
+
+// Helper functions
+const fmt = (n, digits = 1) => Number(n).toFixed(digits);
+
+const num = id => Number($(id).value);
+
+// Escape text before displaying HTML
+function esc(value) {
+    return String(value).replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    }[character]));
+}
+
+// Generate a unique ID
+function id() {
+    return Date.now().toString(36) +
+        Math.random().toString(36).slice(2, 9);
+}
+
+// Populate ingredient dropdowns
+function populateDropdown(target, category, optional = false) {
+    const dropdown = $(target);
+
+    dropdown.replaceChildren();
+
+    if (optional) {
+        dropdown.add(new Option("None", "none"));
+    }
+
+    for (const [key, food] of Object.entries(foods[category])) {
+        dropdown.add(new Option(food.name + (food.custom ? " · Custom" : ""), key));
+    }
+}
+
+// Show or hide optional fields
+function updateFields() {
+    // Keep a wrapping label beneath each full-row native picker.
+    for (const select of document.querySelectorAll(".choice select")) {
+        select.previousElementSibling.textContent = select.selectedOptions[0]?.text || "Choose a food";
+    }
+    const owned = $("mode").checked;
+
+    $("ownedField").hidden = !owned;
+    $("mealField").hidden = owned;
+
+    $("meals").disabled = owned;
+    $("owned").disabled = !owned;
+
+    $("fatField").hidden =
+        $("fats").value === "none";
+
+    $("fatGrams").disabled =
+        $("fatField").hidden;
+}
+
+// Load food database
+async function loadFoods() {
+    try {
+        const response = await fetch("foods.json");
+
+        if (!response.ok) {
+            throw new Error("Cannot load food database");
+        }
+
+        const database = await response.json();
+        for (const category of ["proteins", "carbs", "vegetables", "fats"]) {
+            const entries = Object.entries(database[category]);
+            if (!entries.length || entries.some(([key, food]) =>
+                !isKey(key) || !positive(food.cookingYield) ||
+                typeof food.name !== "string" || typeof food.instructions !== "string" ||
+                !["calories", "protein", "carbs", "fat"].every(field =>
+                    Number.isFinite(food[field]) && food[field] >= 0)
+            )) throw new Error("Invalid food data in " + category);
+        }
+        setupIngredients(database);
+
+        $("units").value = settings.units;
+        $("theme").value = settings.theme;
+
+        applyTheme();
+        updateFields();
+
+        $("generate").disabled = false;
+
+        renderSaved();
+        renderShopping();
+
+    } catch (error) {
+        $("message").textContent =
+            "Unable to start MacroPrep. Check the food database and reload.";
+
+        console.error(error);
+    }
+}
+
+// Calculate meal plan
+function calculatePlan(input) {
+
+    const {
+        calories,
+        proteinGoal,
+        protein,
+        carbs,
+        vegetable = "none",
+        fat,
+        vegGrams = 0,
+        fatGrams
+    } = input;
+
+    const p = foods.proteins[protein];
+    const c = foods.carbs[carbs];
+    const auto = proteinGoal == null;
+    const f = foods.fats[fat];
+
+    // Validate inputs
+    if (
+        !Object.hasOwn(foods.proteins, protein) ||
+        !Object.hasOwn(foods.carbs, carbs) ||
+        (vegetable !== "none" && (!Object.hasOwn(foods.vegetables, vegetable) || vegGrams < 0.01)) ||
+        (fat !== "none" && (!Object.hasOwn(foods.fats, fat) || fatGrams < 0.01)) ||
+        !["goals", "owned"].includes(input.mode) ||
+        !Number.isFinite(calories) ||
+        (!auto && (!Number.isFinite(proteinGoal) || proteinGoal < 1 || proteinGoal > 500)) ||
+        calories < 1 || calories > 5000 ||
+        vegGrams > 2000 || fatGrams > 500 ||
+        !Number.isFinite(vegGrams) ||
+        !Number.isFinite(fatGrams) ||
+        vegGrams < 0 ||
+        fatGrams < 0
+    ) {
+        throw new Error(
+            "Enter valid calorie, protein and ingredient amounts."
+        );
+    }
+
+    const extras = [];
+
+    // Older saved plans used one vegetable and one weight.
+    const vegetables = input.vegetables ?? (vegetable === "none" ? [] : [{key: vegetable, grams: vegGrams}]);
+    const seen = new Set();
+    if (!Array.isArray(vegetables)) throw Error("Check your vegetable selections.");
+    for (const {key, grams} of vegetables) {
+        if (!Object.hasOwn(foods.vegetables, key) || seen.has(key) ||
+            !Number.isFinite(grams) || grams < 0.01 || grams > 2000) {
+            throw Error("Choose each vegetable once and enter 0.01–2000 g per serving.");
+        }
+        seen.add(key);
+        extras.push({key, food: foods.vegetables[key], raw: grams});
+    }
+
+    // Add fats
+    if (f && fatGrams > 0) {
+        extras.push({
+            key: fat,
+            food: f,
+            raw: fatGrams
+        });
+    }
+
+    // Calculate nutrition from extras
+    function extra(field) {
+        return extras.reduce(
+            (sum, item) =>
+                sum + item.raw * item.food[field] / 100,
+            0
+        );
+    }
+
+    // Remaining calories and protein
+    const kcal = calories - extra("calories");
+    if (kcal <= 0) throw Error("Leave some calories for the protein and carb sources.");
+    let pg, cg;
+    if (auto) {
+        // Half of the remaining energy for each food, converted from kcal per 100 g.
+        pg = 50 * kcal / p.calories;
+        cg = 50 * kcal / c.calories;
+    } else {
+        const pro = proteinGoal - extra("protein");
+        const determinant = p.protein * c.calories - c.protein * p.calories;
+        if (Math.abs(determinant) < 1e-8) {
+            throw Error("These foods have the same protein-to-calorie ratio. Change one or leave protein blank.");
+        }
+        pg = 100 * (pro * c.calories - kcal * c.protein) / determinant;
+        cg = 100 * (kcal * p.protein - pro * p.calories) / determinant;
+    }
+
+    // Validate calculated portions
+    if (
+        !Number.isFinite(pg) ||
+        !Number.isFinite(cg) ||
+        pg < -0.0000001 ||
+        cg < -0.0000001
+    ) {
+        throw new Error(
+            "These foods can’t meet both targets. Adjust your goal or clear protein for automatic portions."
+        );
+    }
+
+    pg = Math.max(0, pg);
+    cg = Math.max(0, cg);
+
+    let meals = input.meals;
+    let leftover = null;
+
+    // Use ingredients already owned
+    if (input.mode === "owned") {
+
+        if (
+            !Number.isFinite(input.owned) ||
+            input.owned <= 0 ||
+            pg < 0.001
+        ) {
+            throw new Error(
+                "Enter a valid amount of protein available."
+            );
+        }
+
+        meals = Math.floor(
+            (input.owned + 0.00000001) / pg
+        );
+
+        if (meals < 1) {
+            throw new Error(
+                `One meal needs ${fmt(pg)} g of ${p.name}. Increase the available amount or adjust your targets.`
+            );
+        }
+
+        leftover = Math.max(
+            0,
+            input.owned - meals * pg
+        );
+    }
+
+    // Validate number of meals
+    if (
+        !Number.isInteger(meals) ||
+        meals < 1 ||
+        meals > 100
+    ) {
+        throw new Error(
+            "Choose a batch of 1–100 meals."
+        );
+    }
+
+    // Combine ingredients
+    const items = [
+        {
+            key: protein,
+            food: p,
+            raw: pg
+        },
+        {
+            key: carbs,
+            food: c,
+            raw: cg
+        },
+        ...extras
+    ]
+        .filter(item => item.raw > 0.00001)
+        .map(item => {
+            // Keep saved plans small and independent of future database changes.
+            const { name, calories, protein, carbs, fat, cookingYield, instructions } = item.food;
+            return {
+                key: item.key,
+                raw: item.raw,
+                cooked: item.raw * cookingYield,
+                food: { name, calories, protein, carbs, fat, cookingYield, instructions,
+                    custom: !!item.food.custom, fdcId: item.food.nutritionSource?.fdcId }
+            };
+        });
+
+    // Calculate nutrition totals
+    const totals = {};
+
+    for (const key of ["calories", "protein", "carbs", "fat"]) {
+
+        totals[key] = items.reduce(
+            (sum, item) =>
+                sum + item.raw * item.food[key] / 100,
+            0
+        );
+    }
+
+    return {
+        id: id(),
+        name: items.filter(item => item.key === protein || item.key === carbs)
+            .map(item => item.food.name).join(" + "),
+        inputs: { ...input, proteinGoal: auto ? null : proteinGoal },
+        meals,
+        items,
+        totals,
+        leftover,
+
+        ownedKey: input.mode === "owned"
+            ? protein
+            : null,
+
+        actual: {}
+    };
+}
+
+// Generate meal plan from form
+function generateMealPlan(event) {
+
+    event.preventDefault();
+
+    if (!foods) {
+        $("message").textContent =
+            "Food database has not loaded yet.";
+
+        return;
+    }
+
+    try {
+
+        combinedIds = [];
+        current = calculatePlan({
+
+            mode: $("mode").checked ? "owned" : "goals",
+
+            meals: num("meals"),
+
+            calories: num("calories"),
+
+            proteinGoal: $("proteinGoal").value === "" ? null : num("proteinGoal"),
+
+            protein: $("protein").value,
+
+            carbs: $("carbs").value,
+
+            vegetables: selectedVegetables(),
+            fat: $("fats").value,
+            fatGrams: $("fats").value === "none"
+                ? 0
+                : num("fatGrams"),
+
+            ownedUnit: $("ownedUnit").value,
+            owned: num("owned") *
+                ($("ownedUnit").value === "lb" ? LB : 1)
+
+        });
+
+        $("message").textContent = "";
+
+        renderPlan();
+        renderShopping();
+        showResults();
+
+    } catch (error) {
+
+        current = null;
+
+        $("message").textContent = error.message;
+        $("message").scrollIntoView({block: "nearest"});
+
+        $("results").replaceChildren();
+
+        renderShopping();
+    }
+}
+
+function icon(name) {
+    return `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
+}
+
+function showResults() {
+    $("results").focus({preventScroll: true});
+    $("results").scrollIntoView({block: "start"});
+}
+
+function macroCards(totals) {
+    const fields = [
+        ["Calories", "calories", "kcal"],
+        ["Protein", "protein", "g"],
+        ["Carbs", "carbs", "g"],
+        ["Fat", "fat", "g"]
+    ];
+    return `<div class="macro-grid">${fields.map(([label, key, unit]) => `
+        <div class="macro-card ${key}">
+            <span>${label}</span>
+            <strong>${fmt(totals[key], key === "calories" ? 0 : 1)}<small> ${unit}</small></strong>
+        </div>`).join("")}</div>`;
+}
+
+function renderPlan() {
+    if (!current) return;
+    const p = current;
+    $("results").innerHTML = `
+        <div class="panel">
+            <p class="eyebrow">${p.meals} ${p.meals === 1 ? "meal" : "meals"} · Nutrition per meal</p>
+            <h3>${esc(p.name)}</h3>
+            ${macroCards(p.totals)}
+            ${p.inputs?.proteinGoal === null ? '<p class="muted">Auto portions · Remaining calories split 50/50 between the protein and carb sources.</p>' : ""}
+            <details>
+                <summary>Nutrition by ingredient · per meal</summary>
+                ${p.items.map(ingredientDetails).join("")}
+            </details>
+            <h3>Cooked portions per meal</h3>
+
+            ${p.items.map(item => `
+
+                <div class="row">
+
+                    <span>${esc(item.food.name)}</span>
+
+                    <strong>
+
+                        ${fmt(
+                            p.actual[item.key] !== undefined
+                                ? p.actual[item.key] / p.meals
+                                : item.cooked
+                        )} g
+
+                    </strong>
+
+                </div>
+
+            `).join("")}
+
+            ${p.leftover !== null ? `
+
+                <p class="muted">
+
+                    Raw protein left over:
+                    ${fmt(p.leftover)} g
+                    (${fmt(p.leftover / LB, 2)} lb).
+
+                    You already own the protein needed.
+
+                </p>
+
+            ` : ""}
+
+            <p class="muted">
+                Nutrition and cooked weights are estimates.
+                Drained fat and discarded juices may change nutrition.
+            </p>
+
+            <details>
+
+                <summary>Adjust cooked weights</summary>
+
+                <p class="muted">
+
+                    Enter the total cooked weight of each
+                    ingredient for all ${p.meals} meals.
+
+                </p>
+
+                ${p.items.map(item => `
+
+                    <label for="actual-${item.key}">
+                        ${esc(item.food.name)} (g)
+                    </label>
+
+                    <input
+                        id="actual-${item.key}"
+                        type="number"
+                        min="0.01"
+                        step="any"
+                        placeholder="${fmt(item.cooked * p.meals, 0)}"
+                        value="${esc(p.actual[item.key] ?? "")}"
+                    >
+
+                `).join("")}
+
+                <button id="actualApply">
+                    Update portions
+                </button>
+
+            </details>
+
+            <details>
+
+                <summary>Cooking instructions</summary>
+
+                <p class="muted">
+                    Rinse fresh produce under running water unless labeled ready to eat.
+                    Keep raw meat and fish separate from other ingredients.
+                </p>
+
+                <ol>
+
+                    ${p.items.map(item => `
+
+                        <li>
+                            ${esc(item.food.name)}:
+                            ${esc(item.food.instructions)}
+                        </li>
+
+                    `).join("")}
+
+                    <li>
+
+                        Divide each cooked ingredient into
+                        ${p.meals} equal portions.
+
+                    </li>
+
+                    <li>
+
+                        Refrigerate in shallow containers within two hours,
+                        or one hour above 90°F.
+                        Use refrigerated leftovers within
+                        3–4 days or freeze extra portions. Reheat leftovers to 165°F (74°C).
+
+                    </li>
+
+                </ol>
+
+            </details>
+
+            <div class="actions">
+
+                <button id="savePlan">
+                    Save plan
+                </button>
+
+                <button class="secondary" id="toShopping">
+                    Shopping list
+                </button>
+
+            </div>
+
+        </div>
+
+    `;
+
+    // Update actual cooked portion sizes
+    $("actualApply").onclick = () => {
+
+        const actual = {};
+
+        for (const item of p.items) {
+
+            const field = $("actual-" + item.key);
+
+            if (!field.checkValidity()) {
+                field.reportValidity();
+                return;
+            }
+            if (field.value !== "") {
+
+                if (
+                    !Number.isFinite(Number(field.value)) ||
+                    Number(field.value) <= 0
+                ) {
+                    alert("Enter positive cooked weights.");
+                    return;
+                }
+
+                actual[item.key] = Number(field.value);
+            }
+        }
+
+        p.actual = actual;
+        renderPlan();
+        showResults();
+    };
+
+    // Save meal plan
+    $("savePlan").onclick = () => {
+
+        const copy = structuredClone(p);
+
+        const index = saved.findIndex(
+            plan => plan.id === p.id
+        );
+
+        const next = [...saved];
+        if (index < 0) {
+
+            next.unshift(copy);
+
+        } else {
+
+            next[index] = copy;
+        }
+
+        if (write("saved", next)) {
+            saved = next;
+
+            $("savePlan").textContent = "Saved";
+        }
+
+        renderSaved();
+    };
+
+    // Open shopping page
+    $("toShopping").onclick = () => {
+        combinedIds = [];
+
+        navigate("shopping");
+    };
+}
+
+// Format shopping weights
+function weight(grams) {
+
+    if (grams > 0 && grams < 0.5) return "Under 1 g";
+    if (settings.units === "g" || (grams > 0 && grams < LB * 0.005)) {
+
+        return `${fmt(grams, 0)} g`;
+    }
+
+    if (settings.units === "lb") {
+
+        return `${fmt(grams / LB, 2)} lb`;
+    }
+
+    return `${fmt(grams / LB, 2)} lb · ${fmt(grams, 0)} g`;
+}
+
+// Recover the original form values, including plans saved before inputs were stored.
+function restoreForm(plan) {
+    const input = isRecord(plan.inputs) ? plan.inputs : {};
+    const find = category => plan.items.find(item => Object.hasOwn(foods[category], item.key));
+    const protein = find("proteins");
+    const carbs = find("carbs");
+    const veg = plan.items.filter(item => Object.hasOwn(foods.vegetables, item.key) &&
+        item.key !== input.protein && item.key !== input.carbs && item.key !== input.fat);
+    const fat = find("fats");
+    $("mode").checked = !!plan.ownedKey;
+    $("goalsMode").checked = !plan.ownedKey;
+    $("meals").value = plan.meals;
+    $("calories").value = input.calories ?? Math.round(plan.totals.calories);
+    $("proteinGoal").value = input.proteinGoal === null ? "" :
+        input.proteinGoal ?? Math.round(plan.totals.protein);
+    $("protein").value = input.protein ?? protein?.key ?? "";
+    $("carbs").value = input.carbs ?? carbs?.key ?? "";
+    $("vegRows").replaceChildren();
+    for (const item of veg) addVegetable(item.key, item.raw, false);
+    $("ingredientSearch").value = "";
+    showMatches();
+    const fatKey = input.fat ?? fat?.key;
+    $("fats").value = Object.hasOwn(foods.fats, fatKey) ? fatKey : "none";
+
+    $("fatGrams").value = fat?.raw ?? 10;
+    if (plan.ownedKey && protein) {
+        const grams = input.owned ?? protein.raw * plan.meals + plan.leftover;
+        $("ownedUnit").value = input.ownedUnit === "lb" ? "lb" : "g";
+        $("owned").value = $("ownedUnit").value === "lb" ? grams / LB : grams;
+    }
+    updateFields();
+}
+
+// Display saved meal plans
+function renderSaved() {
+
+    if (!saved.length) {
+        $("savedList").innerHTML = `<div class="panel empty">
+            ${icon("saved")}<h3>No saved plans yet</h3>
+            <p class="muted">Create a meal plan and tap Save plan to keep it here.</p>
+            <button id="startPlan">Go to planner</button></div>`;
+        $("startPlan").onclick = () => navigate("planner");
+        return;
+    }
+    $("savedList").innerHTML = `
+        <button id="combine" disabled>Combine shopping lists</button>
+        ${saved.map(plan => `
+            <article class="panel savedCard">
+                <label class="check">
+                    <input type="checkbox" ${saved.length === 1 ? "hidden" : ""} data-select="${esc(plan.id)}">
+                    <strong>${esc(plan.name)}</strong>
+                </label>
+                <p class="muted">${plan.meals} ${plan.meals === 1 ? "meal" : "meals"} · Nutrition per meal</p>
+                ${macroCards(plan.totals)}
+                <div class="actions">
+                    <button data-open="${esc(plan.id)}">Open</button>
+                    <button class="secondary" data-shop="${esc(plan.id)}">Shopping</button>
+                    <button class="danger" data-delete="${esc(plan.id)}"
+                        aria-label="Delete ${esc(plan.name)}">${icon("trash")}</button>
+                </div>
+                <details>
+                    <summary>Rename</summary>
+                    <form data-rename="${esc(plan.id)}">
+                        <label>Plan name<input value="${esc(plan.name)}" maxlength="100" required></label>
+                        <button>Save name</button>
+                    </form>
+                </details>
+            </article>`).join("")}`;
+    setupSelection();
+    for (const button of $("savedList").querySelectorAll("[data-open], [data-shop]")) {
+        button.onclick = () => {
+            combinedIds = [];
+            const key = button.dataset.open || button.dataset.shop;
+            current = structuredClone(saved.find(plan => plan.id === key));
+            restoreForm(current);
+            const changed = current.items.some(item => labelChanged(item, current.inputs));
+            $("message").textContent = changed
+                ? "A custom ingredient changed or was deleted. Saved nutrition is unchanged. Review selections before regenerating." : "";
+            renderPlan();
+            navigate(button.dataset.shop ? "shopping" : "planner");
+            if (button.dataset.open && !changed) showResults();
+            else if (button.dataset.open) $("message").scrollIntoView({block:"start"});
+        };
+    }
+
+    // Delete saved meal plan
+    $("savedList")
+        .querySelectorAll("[data-delete]")
+        .forEach(button => {
+
+            button.onclick = () => {
+
+                if (!confirm("Delete this meal plan?")) {
+                    return;
+                }
+
+                const next = saved.filter(
+
+                    plan => plan.id !== button.dataset.delete
+
+                );
+
+                if (!write("saved", next)) return;
+                saved = next;
+                selectedPlans.delete(button.dataset.delete);
+                combinedIds = combinedIds.filter(key => key !== button.dataset.delete);
+                clearChecks(button.dataset.delete, true);
+                renderShopping();
+
+                renderSaved();
+            };
+        });
+}
+
+// Apply light or dark theme
+function applyTheme() {
+
+    document.body.classList.toggle(
+
+        "light",
+
+        settings.theme === "light"
+
+    );
+}
+
+// Display grocery price inputs
+function renderPrices() {
+
+    $("prices").innerHTML = Object.values(foods)
+
+        .flatMap(category => Object.entries(category))
+
+        .map(([key, food]) => `
+
+            <label for="price-${esc(key)}">
+
+                ${esc(food.name)}${food.custom ? " · Custom" : ""} ($/lb)
+
+            </label>
+
+            <input
+                id="price-${esc(key)}"
+                data-price="${esc(key)}"
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="Not set"
+                value="${settings.prices[key] ?? ""}"
+            >
+
+        `).join("");
+}
+
+// Save user settings
+function saveSettings() {
+
+    if (!foods) return;
+
+    const prices = {};
+
+    for (const input of $("prices").querySelectorAll("input")) {
+
+        if (!input.checkValidity()) {
+            $("priceGroup").open = true;
+            input.reportValidity();
+            return;
+        }
+        if (input.value === "") continue;
+
+        if (
+            !input.checkValidity() ||
+            !Number.isFinite(Number(input.value))
+        ) {
+
+            alert("Enter valid nonnegative prices.");
+
+            return;
+        }
+
+        prices[input.dataset.price] = Number(input.value);
+    }
+
+    const next = {
+
+        units: $("units").value,
+
+        theme: $("theme").value,
+
+        prices
+
+    };
+
+    if (!write("settings", next)) return;
+    settings = next;
+    applyTheme();
+    renderShopping();
+    $("saveSettings").textContent = "Saved";
+    $("priceGroup").open = false;
+    $("saveSettings").scrollIntoView({block: "nearest"});
+}
+
+// Navigation between pages
+function navigate(page) {
+
+    document.querySelectorAll(".page").forEach(section => {
+
+        section.hidden = section.id !== page;
+    });
+
+    document.querySelectorAll("nav button").forEach(button => {
+
+        button.classList.toggle(
+
+            "active",
+
+            button.dataset.page === page
+
+        );
+
+        if (button.dataset.page === page) {
+
+            button.setAttribute("aria-current", "page");
+
+        } else {
+
+            button.removeAttribute("aria-current");
+        }
+    });
+
+    if (page === "shopping") {
+
+        renderShopping();
+    }
+
+    if (page === "saved") {
+
+        renderSaved();
+    }
+
+    window.scrollTo(0, 0);
+    const heading = $(page).querySelector("h2");
+    heading.tabIndex = -1;
+    heading.focus({preventScroll: true});
+}
+
+// Meal form event listener
+$("mealForm").addEventListener(
+    "submit",
+    generateMealPlan
+);
+
+// Ingredient selection listeners
+["goalsMode", "mode", "protein", "carbs", "fats"].forEach(key => {
+
+    $(key).addEventListener(
+        "change",
+        updateFields
+    );
+});
+
+$("settings").addEventListener("input", event => {
+    if (event.target.closest("#labelForm")) return;
+    $("saveSettings").textContent = "Save preferences";
+});
+
+// Save settings listener
+$("saveSettings").onclick = saveSettings;
+
+// Navigation listeners
+document.querySelectorAll("nav button").forEach(button => {
+
+    button.onclick = () => {
+
+        navigate(button.dataset.page);
+    };
+});
+
+// Start application
+loadFoods();

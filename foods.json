@@ -1,0 +1,487 @@
+{
+    "proteins": {
+        "chickenBreast": {
+            "name": "Chicken Breast (Boneless, Skinless)",
+            "calories": 120,
+            "protein": 22.5,
+            "carbs": 0.0,
+            "fat": 2.62,
+            "cookingYield": 0.72,
+            "instructions": "Roast until a food thermometer reads 165°F (74°C) in the thickest part.",
+            "weightBasis": "raw edible portion",
+            "nutritionSource": {
+                "dataset": "USDA FoodData Central SR Legacy (April 2018)",
+                "fdcId": 171077,
+                "description": "Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw",
+                "perGrams": 100,
+                "url": "https://fdc.nal.usda.gov/food-details/171077/nutrients"
+            },
+            "yieldEstimate": {
+                "evidence": "proxy",
+                "basis": "Roasted breast, NDB 05060. Not specific to skinless boneless meat.",
+                "source": "https://www.ars.usda.gov/ARSUserFiles/80400525/data/retn/usda_cookingyields_meatpoultry.pdf"
+            },
+            "temperatureSource": "https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures"
+        },
+        "groundBeef": {
+            "name": "Ground Beef (93% Lean, 7% Fat)",
+            "calories": 152,
+            "protein": 20.85,
+            "carbs": 0.0,
+            "fat": 7.0,
+            "cookingYield": 0.69,
+            "instructions": "Crumble in a skillet and cook to 160°F (71°C). Check with a food thermometer, then drain.",
+            "weightBasis": "raw edible portion",
+            "nutritionSource": {
+                "dataset": "USDA FoodData Central SR Legacy (April 2018)",
+                "fdcId": 173110,
+                "description": "Beef, ground, 93% lean meat / 7% fat, raw",
+                "perGrams": 100,
+                "url": "https://fdc.nal.usda.gov/food-details/173110/nutrients"
+            },
+            "yieldEstimate": {
+                "evidence": "proxy",
+                "basis": "NDB 23565, pan-cooked crumbles under 12% fat.",
+                "source": "https://www.ars.usda.gov/ARSUserFiles/80400525/data/retn/usda_cookingyields_meatpoultry.pdf"
+            },
+            "temperatureSource": "https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures"
+        },
+        "salmon": {
+            "name": "Atlantic Salmon (Farmed)",
+            "calories": 208,
+            "protein": 20.42,
+            "carbs": 0.0,
+            "fat": 13.42,
+            "cookingYield": 0.7,
+            "instructions": "Bake the fillet until a food thermometer reads 145°F (63°C) in the thickest part.",
+            "weightBasis": "raw edible portion",
+            "nutritionSource": {
+                "dataset": "USDA FoodData Central SR Legacy (April 2018)",
+                "fdcId": 175167,
+                "description": "Fish, salmon, Atlantic, farmed, raw",
+                "perGrams": 100,
+                "url": "https://fdc.nal.usda.gov/food-details/175167/nutrients"
+            },
+            "yieldEstimate": {
+                "evidence": "proxy",
+                "basis": "Generic fish fillet, not salmon-specific.",
+                "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section1_MeatsAndMeatAlternatesYieldTable.pdf"
+            },
+            "temperatureSource": "https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures"
+        },
+        "turkey": {
+            "name": "Ground Turkey (93% Lean, 7% Fat)",
+            "calories": 150,
+            "protein": 18.73,
+            "carbs": 0.0,
+            "fat": 8.34,
+            "cookingYield": 0.7,
+            "instructions": "Cook in a skillet to 165°F (74°C). Check with a food thermometer, then drain.",
+            "weightBasis": "raw edible portion",
+            "nutritionSource": {
+                "dataset": "USDA FoodData Central SR Legacy (April 2018)",
+                "fdcId": 172850,
+                "description": "Turkey, ground, 93% lean, 7% fat, raw",
+                "perGrams": 100,
+                "url": "https://fdc.nal.usda.gov/food-details/172850/nutrients"
+            },
+            "yieldEstimate": {
+                "evidence": "proxy",
+                "basis": "Drained ground turkey with skin in natural proportions. Not specific to 93/7.",
+                "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section1_MeatsAndMeatAlternatesYieldTable.pdf"
+            },
+            "temperatureSource": "https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures"
+        },
+        "pork": {
+            "name": "Pork Tenderloin (Lean Only)",
+            "calories": 109,
+            "protein": 20.95,
+            "carbs": 0.0,
+            "fat": 2.17,
+            "cookingYield": 0.8,
+            "instructions": "Trim visible fat before weighing. Roast whole to 145°F (63°C) measured with a food thermometer, then rest at least 3 minutes before slicing.",
+            "weightBasis": "raw edible portion",
+            "nutritionSource": {
+                "dataset": "USDA FoodData Central SR Legacy (April 2018)",
+                "fdcId": 168249,
+                "description": "Pork, fresh, loin, tenderloin, separable lean only, raw",
+                "perGrams": 100,
+                "url": "https://fdc.nal.usda.gov/food-details/168249/nutrients"
+            },
+            "yieldEstimate": {
+                "evidence": "direct",
+                "basis": "NDB 10061, roasted lean-only tenderloin.",
+                "source": "https://www.ars.usda.gov/ARSUserFiles/80400525/data/retn/usda_cookingyields_meatpoultry.pdf"
+            },
+            "temperatureSource": "https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures"
+        },
+        "tofu": {
+            "name": "Firm Tofu (Calcium Sulfate)",
+            "calories": 144,
+            "protein": 17.27,
+            "carbs": 2.78,
+            "fat": 8.72,
+            "cookingYield": 0.9,
+            "instructions": "Drain before weighing. Prepare according to the package and weigh again after cooking.",
+            "weightBasis": "raw edible portion",
+            "nutritionSource": {
+                "dataset": "USDA FoodData Central SR Legacy (April 2018)",
+                "fdcId": 172475,
+                "description": "Tofu, raw, firm, prepared with calcium sulfate",
+                "perGrams": 100,
+                "url": "https://fdc.nal.usda.gov/food-details/172475/nutrients"
+            },
+            "yieldEstimate": {
+                "evidence": "unverified",
+                "basis": "Original estimate. Pressing and cooking change water loss.",
+                "source": null
+            }
+        }
+    },
+    "carbs": {
+        "potatoes": {
+            "name": "Russet Potatoes (Skin On)",
+            "calories": 79,
+            "protein": 2.14,
+            "carbs": 18.07,
+            "fat": 0.08,
+            "cookingYield": 0.82,
+            "instructions": "Scrub, pierce and bake whole with skin until fork-tender.",
+            "weightBasis": "raw edible portion",
+            "nutritionSource": {
+                "dataset": "USDA FoodData Central SR Legacy (April 2018)",
+                "fdcId": 170027,
+                "description": "Potatoes, russet, flesh and skin, raw (Includes foods for USDA's Food Distribution Program)",
+                "perGrams": 100,
+                "url": "https://fdc.nal.usda.gov/food-details/170027/nutrients"
+            },
+            "yieldEstimate": {
+                "evidence": "direct",
+                "basis": "Whole white or russet potatoes baked with skin.",
+                "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section2_VegetablesYieldTable.pdf"
+            },
+            "produceSafetySource": "https://www.fda.gov/food/buy-store-serve-safe-food/selecting-and-serving-produce-safely"
+        },
+        "whiteRice": {
+            "name": "Long-Grain White Rice (Enriched)",
+            "calories": 365,
+            "protein": 7.13,
+            "carbs": 79.95,
+            "fat": 0.66,
+            "cookingYield": 2.61,
+            "instructions": "Weigh dry, then cook in water according to the package.",
+            "weightBasis": "dry",
+            "nutritionSource": {
+                "dataset": "USDA FoodData Central SR Legacy (April 2018)",
+                "fdcId": 168877,
+                "description": "Rice, white, long-grain, regular, raw, enriched",
+                "perGrams": 100,
+                "url": "https://fdc.nal.usda.gov/food-details/168877/nutrients"
+            },
+            "yieldEstimate": {
+                "evidence": "derived",
+                "basis": "Regular enriched rice. 7.5 cooked cups per dry lb × 158 g/cup (FDC 168878) ÷ 453.59237.",
+                "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section4_GrainsYieldTable.pdf",
+                "cupWeightSource": "https://fdc.nal.usda.gov/food-details/168878/nutrients"
+            }
+        },
+        "pasta": {
+            "name": "Spaghetti (Enriched)",
+            "calories": 371,
+            "protein": 13.04,
+            "carbs": 74.67,
+            "fat": 1.51,
+            "cookingYield": 2.37,
+            "instructions": "Weigh dry. Boil according to the package until al dente, then drain.",
+            "weightBasis": "dry",
+            "nutritionSource": {
+                "dataset": "USDA FoodData Central SR Legacy (April 2018)",
+                "fdcId": 169736,
+                "description": "Pasta, dry, enriched",
+                "perGrams": 100,
+                "url": "https://fdc.nal.usda.gov/food-details/169736/nutrients"
+            },
+            "yieldEstimate": {
+                "evidence": "direct",
+                "basis": "Regular enriched spaghetti pieces boiled 8 minutes, al dente. Nutrition uses generic enriched dry pasta.",
+                "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section4_GrainsYieldTable.pdf"
+            }
+        },
+        "sweetPotato": {
+            "name": "Sweet Potatoes (Peeled)",
+            "calories": 86,
+            "protein": 1.57,
+            "carbs": 20.12,
+            "fat": 0.05,
+            "cookingYield": 0.76,
+            "instructions": "Peel before weighing and bake until fork-tender.",
+            "weightBasis": "raw edible portion",
+            "nutritionSource": {
+                "dataset": "USDA FoodData Central SR Legacy (April 2018)",
+                "fdcId": 168482,
+                "description": "Sweet potato, raw, unprepared (Includes foods for USDA's Food Distribution Program)",
+                "perGrams": 100,
+                "url": "https://fdc.nal.usda.gov/food-details/168482/nutrients"
+            },
+            "yieldEstimate": {
+                "evidence": "derived",
+                "basis": "Baked flesh per peeled raw equivalent, 0.61 ÷ 0.80.",
+                "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section2_VegetablesYieldTable.pdf"
+            },
+            "produceSafetySource": "https://www.fda.gov/food/buy-store-serve-safe-food/selecting-and-serving-produce-safely"
+        },
+        "brownRice": {
+            "name": "Long-Grain Brown Rice",
+            "calories": 367,
+            "protein": 7.54,
+            "carbs": 76.25,
+            "fat": 3.2,
+            "cookingYield": 2.89,
+            "instructions": "Weigh dry and cook in water according to the package.",
+            "weightBasis": "dry",
+            "nutritionSource": {
+                "dataset": "USDA FoodData Central SR Legacy (April 2018)",
+                "fdcId": 169703,
+                "description": "Rice, brown, long-grain, raw (Includes foods for USDA's Food Distribution Program)",
+                "perGrams": 100,
+                "url": "https://fdc.nal.usda.gov/food-details/169703/nutrients"
+            },
+            "yieldEstimate": {
+                "evidence": "derived",
+                "basis": "Regular brown rice. 6.5 cooked cups per dry lb × 202 g/cup (FDC 169704) ÷ 453.59237.",
+                "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section4_GrainsYieldTable.pdf",
+                "cupWeightSource": "https://fdc.nal.usda.gov/food-details/169704/nutrients"
+            }
+        },
+        "quinoa": {
+            "name": "Quinoa",
+            "calories": 368,
+            "protein": 14.12,
+            "carbs": 64.16,
+            "fat": 6.07,
+            "cookingYield": 2.51,
+            "instructions": "Weigh dry. Rinse if directed and cook according to the package. Estimate assumes two parts water to one part quinoa.",
+            "weightBasis": "dry",
+            "nutritionSource": {
+                "dataset": "USDA FoodData Central SR Legacy (April 2018)",
+                "fdcId": 168874,
+                "description": "Quinoa, uncooked",
+                "perGrams": 100,
+                "url": "https://fdc.nal.usda.gov/food-details/168874/nutrients"
+            },
+            "yieldEstimate": {
+                "evidence": "direct",
+                "basis": "Two parts water per part dry quinoa.",
+                "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section4_GrainsYieldTable.pdf"
+            }
+        }
+    },
+    "vegetables": {
+        "broccoli": {
+            "name": "Broccoli (Trimmed Spears)",
+            "calories": 34,
+            "protein": 2.82,
+            "carbs": 6.64,
+            "fat": 0.37,
+            "cookingYield": 1,
+            "instructions": "Trim before weighing. Cook spears until tender and drain.",
+            "weightBasis": "raw edible portion",
+            "nutritionSource": {
+                "dataset": "USDA FoodData Central SR Legacy (April 2018)",
+                "fdcId": 170379,
+                "description": "Broccoli, raw",
+                "perGrams": 100,
+                "url": "https://fdc.nal.usda.gov/food-details/170379/nutrients"
+            },
+            "yieldEstimate": {
+                "evidence": "direct",
+                "basis": "Fresh ready-to-use spears, cooked and drained.",
+                "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section2_VegetablesYieldTable.pdf"
+            },
+            "produceSafetySource": "https://www.fda.gov/food/buy-store-serve-safe-food/selecting-and-serving-produce-safely"
+        },
+        "carrots": {
+            "name": "Carrots (Peeled)",
+            "calories": 41,
+            "protein": 0.93,
+            "carbs": 9.58,
+            "fat": 0.24,
+            "cookingYield": 0.92,
+            "instructions": "Peel, trim and weigh. Slice, cook until tender and drain.",
+            "weightBasis": "raw edible portion",
+            "nutritionSource": {
+                "dataset": "USDA FoodData Central SR Legacy (April 2018)",
+                "fdcId": 170393,
+                "description": "Carrots, raw",
+                "perGrams": 100,
+                "url": "https://fdc.nal.usda.gov/food-details/170393/nutrients"
+            },
+            "yieldEstimate": {
+                "evidence": "derived",
+                "basis": "Peeled slices, cooked and drained, 0.76 ÷ 0.83.",
+                "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section2_VegetablesYieldTable.pdf"
+            },
+            "produceSafetySource": "https://www.fda.gov/food/buy-store-serve-safe-food/selecting-and-serving-produce-safely"
+        },
+        "greenBeans": {
+            "name": "Green Snap Beans (Trimmed)",
+            "calories": 31,
+            "protein": 1.83,
+            "carbs": 6.97,
+            "fat": 0.22,
+            "cookingYield": 0.89,
+            "instructions": "Trim before weighing. Cut, cook until tender and drain.",
+            "weightBasis": "raw edible portion",
+            "nutritionSource": {
+                "dataset": "USDA FoodData Central SR Legacy (April 2018)",
+                "fdcId": 169961,
+                "description": "Beans, snap, green, raw",
+                "perGrams": 100,
+                "url": "https://fdc.nal.usda.gov/food-details/169961/nutrients"
+            },
+            "yieldEstimate": {
+                "evidence": "direct",
+                "basis": "Fresh trimmed cut beans, cooked and drained.",
+                "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section2_VegetablesYieldTable.pdf"
+            },
+            "produceSafetySource": "https://www.fda.gov/food/buy-store-serve-safe-food/selecting-and-serving-produce-safely"
+        },
+        "peppers": {
+            "name": "Red Bell Peppers",
+            "calories": 26,
+            "protein": 0.99,
+            "carbs": 6.03,
+            "fat": 0.3,
+            "cookingYield": 0.91,
+            "instructions": "Remove stems and seeds before weighing. Slice into strips, cook and drain.",
+            "weightBasis": "raw edible portion",
+            "nutritionSource": {
+                "dataset": "USDA FoodData Central SR Legacy (April 2018)",
+                "fdcId": 170108,
+                "description": "Peppers, sweet, red, raw",
+                "perGrams": 100,
+                "url": "https://fdc.nal.usda.gov/food-details/170108/nutrients"
+            },
+            "yieldEstimate": {
+                "evidence": "derived",
+                "basis": "Red or orange pepper strips, cooked and drained, 0.73 ÷ 0.80.",
+                "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section2_VegetablesYieldTable.pdf"
+            },
+            "produceSafetySource": "https://www.fda.gov/food/buy-store-serve-safe-food/selecting-and-serving-produce-safely"
+        },
+        "zucchini": {
+            "name": "Zucchini (Skin On)",
+            "calories": 17,
+            "protein": 1.21,
+            "carbs": 3.11,
+            "fat": 0.32,
+            "cookingYield": 0.91,
+            "instructions": "Trim ends before weighing. Leave skin on, cut into 3/4-inch cubes, cook until tender and drain.",
+            "weightBasis": "raw edible portion",
+            "nutritionSource": {
+                "dataset": "USDA FoodData Central SR Legacy (April 2018)",
+                "fdcId": 169291,
+                "description": "Squash, summer, zucchini, includes skin, raw",
+                "perGrams": 100,
+                "url": "https://fdc.nal.usda.gov/food-details/169291/nutrients"
+            },
+            "yieldEstimate": {
+                "evidence": "derived",
+                "basis": "Cooked drained cubes, 0.86 ÷ 0.95.",
+                "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section2_VegetablesYieldTable.pdf"
+            },
+            "produceSafetySource": "https://www.fda.gov/food/buy-store-serve-safe-food/selecting-and-serving-produce-safely"
+        },
+        "spinach": {
+            "name": "Spinach (Fresh Leaves)",
+            "calories": 23,
+            "protein": 2.86,
+            "carbs": 3.63,
+            "fat": 0.39,
+            "cookingYield": 1.03,
+            "instructions": "Lightly steam the leaves for about one minute until wilted.",
+            "weightBasis": "raw edible portion",
+            "nutritionSource": {
+                "dataset": "USDA FoodData Central SR Legacy (April 2018)",
+                "fdcId": 168462,
+                "description": "Spinach, raw",
+                "perGrams": 100,
+                "url": "https://fdc.nal.usda.gov/food-details/168462/nutrients"
+            },
+            "yieldEstimate": {
+                "evidence": "direct",
+                "basis": "Ready-to-use spinach lightly steamed for one minute. Water uptake may increase mass.",
+                "source": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section2_VegetablesYieldTable.pdf"
+            },
+            "produceSafetySource": "https://www.fda.gov/food/buy-store-serve-safe-food/selecting-and-serving-produce-safely"
+        }
+    },
+    "fats": {
+        "oliveOil": {
+            "name": "Olive Oil",
+            "calories": 884,
+            "protein": 0.0,
+            "carbs": 0.0,
+            "fat": 100.0,
+            "cookingYield": 1,
+            "instructions": "Weigh the amount added. Divide evenly among servings. Amounts left in the pan reduce intake.",
+            "weightBasis": "as sold",
+            "nutritionSource": {
+                "dataset": "USDA FoodData Central SR Legacy (April 2018)",
+                "fdcId": 171413,
+                "description": "Oil, olive, salad or cooking",
+                "perGrams": 100,
+                "url": "https://fdc.nal.usda.gov/food-details/171413/nutrients"
+            },
+            "yieldEstimate": {
+                "evidence": "assumption",
+                "basis": "Entire measured amount served. No pan loss or evaporation modeled.",
+                "source": null
+            }
+        },
+        "avocadoOil": {
+            "name": "Avocado Oil",
+            "calories": 884,
+            "protein": 0.0,
+            "carbs": 0.0,
+            "fat": 100.0,
+            "cookingYield": 1,
+            "instructions": "Weigh the amount added. Divide evenly among servings. Amounts left in the pan reduce intake.",
+            "weightBasis": "as sold",
+            "nutritionSource": {
+                "dataset": "USDA FoodData Central SR Legacy (April 2018)",
+                "fdcId": 173573,
+                "description": "Oil, avocado",
+                "perGrams": 100,
+                "url": "https://fdc.nal.usda.gov/food-details/173573/nutrients"
+            },
+            "yieldEstimate": {
+                "evidence": "assumption",
+                "basis": "Entire measured amount served. No pan loss or evaporation modeled.",
+                "source": null
+            }
+        },
+        "butter": {
+            "name": "Salted Butter",
+            "calories": 717,
+            "protein": 0.85,
+            "carbs": 0.06,
+            "fat": 81.11,
+            "cookingYield": 1,
+            "instructions": "Weigh the amount added. Divide evenly among servings. Amounts left in the pan reduce intake.",
+            "weightBasis": "as sold",
+            "nutritionSource": {
+                "dataset": "USDA FoodData Central SR Legacy (April 2018)",
+                "fdcId": 173410,
+                "description": "Butter, salted",
+                "perGrams": 100,
+                "url": "https://fdc.nal.usda.gov/food-details/173410/nutrients"
+            },
+            "yieldEstimate": {
+                "evidence": "assumption",
+                "basis": "Entire measured amount served. No pan loss or evaporation modeled.",
+                "source": null
+            }
+        }
+    }
+}

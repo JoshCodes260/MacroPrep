@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>MacroPrep browser tests</title>
+<h1>MacroPrep browser tests</h1>
+<p id="result">Running…</p>
+<script>
+// Serve the project over localhost and open tests/browser.html.
+// Each iframe gets its own in-memory storage, never the user's data.
+const result = document.querySelector("#result");
+function check(condition, description) {
+    if (!condition) throw Error(description);
+}
+
+async function run(html, width, theme) {
+    const frame = document.createElement("iframe");
+    frame.width = width;
+    frame.height = 680;
+    document.body.append(frame);
+    const memory = new Map();
+    async function load() {
+        const loaded = new Promise(resolve => frame.onload = resolve);
+        frame.srcdoc = html.replace("<head>", '<head><base href="../"><script>' +
+            'const localStorage = {getItem:k => frameElement.memory.get(k), ' +
+            'setItem:(k,v) => frameElement.memory.set(k,v)};window.confirm=()=>true;<\/script>');
+        await loaded;
+        for (let i=0; i<100 && get("#generate").disabled; i++) {
+            await new Promise(resolve=>setTimeout(resolve,30));
+        }
+        check(!get("#generate").disabled, "Food database failed to load");
+    }
+    frame.memory = memory;
+    const get = selector => frame.contentDocument.querySelector(selector);
+    const all = selector => [...frame.contentDocument.querySelectorAll(selector)];
+    function fits(name) {
+        check(frame.contentDocument.documentElement.scrollWidth <= width, name + " overflow at " + width);
+    }
+    function page(name) { get('[data-page="'+name+'"]').click(); fits(name); }
+    function search(text) {
+        get("#ingredientSearch").value = text;
+        get("#ingredientSearch").dispatchEvent(new Event("input"));
+        check(get("#matches button"), "Missing search result for " + text);
+        get("#matches button").click();
+    }
+    await load();
+    check(all("nav button").length === 4, "Tab count");
+    page("shopping");
+    check(get("#goPlanner"), "Shopping empty state");
+    page("saved");
+    check(get("#startPlan"), "Saved empty state");
+    page("planner");
+    get("#mode").click();
+    check(!get("#owned").disabled && get("#meals").disabled, "Owned mode");
+    fits("owned mode");
+    get("#generate").click();
+    check(get("#results").textContent.includes("Raw protein left over"), "Owned plan");
+    get("#goalsMode").click();
+    check(get("#owned").disabled && !get("#meals").disabled, "Goals mode");
+    page("settings");
+    get("#priceGroup").open = true;
+    fits("expanded prices");
+    get("#theme").value = theme;
+    get("#price-potatoes").value = "2";
+    get("#saveSettings").click();
+    get("#newLabel").click();
+    fits("editor");
+    const label = {name:"Example <label>",serving:80,calories:120,protein:12,carbs:4,fat:6};
+    for (const [key,value] of Object.entries(label)) get('[name="'+key+'"]').value=value;
+    get("#labelForm").requestSubmit();
+    check(get("#customList").textContent.includes("150.0 kcal"), "Label conversion");
+    await load();
+    check(get("body").classList.contains("light") === (theme === "light"),"Restored theme");
+    page("planner");
+    get("#generate").click();
+    get("#savePlan").click();
+    // Simulate an older single-vegetable plan without source metadata.
+    const [legacy] = JSON.parse(memory.get("macroprep.saved"));
+    delete legacy.inputs.vegetables;
+    legacy.inputs.vegetable = "none";
+    legacy.inputs.vegGrams = 0;
+    for (const item of legacy.items) {
+        delete item.food.custom;
+        delete item.food.fdcId;
+    }
+    memory.set("macroprep.saved", JSON.stringify([legacy]));
+    await load();
+    page("saved");
+    get("[data-open]").click();
+    check(get("#results").textContent.includes("Saved nutrition"), "Legacy plan");
+    check(get("#proteinGoal").value === "60", "Legacy goals");
+    search("Example");
+    check(get(".protein .chosen").textContent.includes("Example"),"Picker label");
+    search("broccoli");
+    search("carrots");
+    search("carrots");
+    get("#veg-carrots").value = 45;
+    get("#proteinGoal").value = "";
+    get("#generate").click();
+    check(all(".nutrition").length===4,"Ingredient count");
+    check(get("#results").textContent.includes("User-entered label"), "Label provenance");
+    for (const detail of all("#results details")) detail.open = true;
+    fits("nutrition");
+    get("#savePlan").click();
+    page("saved");
+    get("[data-rename] input").value = "Lunch";
+    get("[data-rename]").requestSubmit();
+    for (const box of all("[data-select]")) box.click();
+    get("#combine").click();
+    check(get("#groceryList").textContent.includes("10 meals"),"Combined meal count");
+    check(all("#groceryList [data-key]").length===5,"Combined ingredients");
+    check(get("#groceryList").textContent.includes("Priced subtotal"),"Combined prices");
+    fits("combined shopping");
+    get("#groceryList [data-key]").click();
+    check(get("#progress").textContent.includes("1 of 5"), "Shopping progress");
+    get("#resetChecks").click();
+    check(get("#progress").textContent.includes("0 of 5"), "Reset progress");
+    page("settings");
+    get("[data-edit]").click();
+    get("#labelName").value = "New name";
+    get("#labelForm").requestSubmit();
+    check(get("#customList").textContent.includes("New name"),"Edit");
+    get("[data-remove]").click();
+    await load();
+    check(!get("[data-edit]"),"Deletion persisted");
+    page("saved");
+    get("[data-open]").click();
+    check(get("#results").textContent.includes("Lunch"),"Rename persisted");
+    check(get("#results").textContent.includes("Example <label>"),"Snapshot preserved");
+    check(get("#message").textContent.includes("deleted"),"Deleted ingredient warning");
+    check(get("#veg-carrots").value==="45" && get("#proteinGoal").value==="","Restored inputs");
+    get(".vegRow button").click();
+    check(all(".vegRow").length===1,"Removing one vegetable");
+    frame.remove();
+}
+
+(async () => {
+    const html = await (await fetch("../index.html")).text();
+    for (const theme of ["dark","light"]) {
+        for (const width of [320,375,390,430,768]) {
+            result.textContent = theme + " " + width;
+            await run(html,width,theme);
+        }
+    }
+    result.textContent = "PASS · all workflows at 5 widths in both themes";
+})().catch(error=>result.textContent += " FAIL " + error.stack);
+</script>
+</html>

@@ -1,0 +1,281 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const foods = require('../foods.json');
+
+// Run the browser script with a minimal, offline document.
+const app = {
+    document: {
+        getElementById: () => ({addEventListener() {}}),
+        querySelectorAll: () => []
+    },
+    fetch: () => new Promise(() => {}),
+    database: foods
+};
+for (const file of ['ingredients.js', 'shopping.js', 'script.js']) {
+    vm.runInNewContext(fs.readFileSync(require.resolve('../' + file), 'utf8'), app);
+}
+vm.runInNewContext('foods = database', app);
+
+const defaults = {
+    mode: 'goals', meals: 5, calories: 800, proteinGoal: 60,
+    protein: 'chickenBreast', carbs: 'potatoes',
+    vegetable: 'none', fat: 'none', vegGrams: 0, fatGrams: 0
+};
+const plan = overrides => app.calculatePlan({...defaults, ...overrides});
+function close(actual, expected) {
+    assert.ok(Math.abs(actual - expected) < 1e-7, actual + ' vs ' + expected);
+}
+
+test('200 g chicken and 100 g dry rice per meal', () => {
+    const p = plan({carbs: 'whiteRice', calories: 605, proteinGoal: 52.13});
+    close(p.totals.calories, 605);
+    close(p.totals.protein, 52.13);
+    close(p.totals.carbs, 79.95);
+    close(p.totals.fat, 5.90);
+    close(p.items[0].cooked, 144);
+    close(p.items[1].cooked, 261);
+    const list = app.aggregate(p);
+    close(list[0].grams, 1000);
+    close(list[1].grams, 500);
+});
+
+test('all 1008 default ingredient combinations including optional extras', () => {
+    let count = 0;
+    for (const protein in foods.proteins)
+    for (const carbs in foods.carbs)
+    for (const vegetable of ['none', ...Object.keys(foods.vegetables)])
+    for (const fat of ['none', ...Object.keys(foods.fats)]) {
+        const p = plan({protein, carbs, vegetable, fat, vegGrams: 100, fatGrams: 10});
+        close(p.totals.calories, 800);
+        close(p.totals.protein, 60);
+        const list = app.aggregate(p);
+        for (const [i, item] of p.items.entries()) {
+            assert.ok(item.raw > 0);
+            close(item.cooked, item.raw * item.food.cookingYield);
+            close(list[i].grams, 5 * item.raw);
+        }
+        count++;
+    }
+    assert.equal(count, 1008);
+});
+
+test('owned protein is excluded from purchases, leftovers retained', () => {
+    const input = {mode: 'owned', carbs: 'whiteRice', calories: 605, proteinGoal: 52.13};
+    const p = plan({...input, owned: 1090});
+    assert.equal(p.meals, 5);
+    close(p.leftover, 90);
+    const [chicken, rice] = app.aggregate(p);
+    close(chicken.grams - chicken.owned, 0);
+    close(rice.grams - rice.owned, 500);
+    assert.throws(() => plan({...input, owned: 199}));
+});
+
+test('invalid inputs and impossible targets are rejected', () => {
+    for (const input of [{meals: 1.5}, {meals: 101}, {calories: NaN},
+        {proteinGoal: 500}, {vegGrams: -1}, {fatGrams: Infinity},
+        {vegetable: 'unknown'}, {calories: 5001, proteinGoal: 300}]) {
+        assert.throws(() => plan(input), JSON.stringify(input));
+    }
+});
+
+test('zero-weight ingredients are absent from the name and shopping list', () => {
+    const p = plan({calories: 480, proteinGoal: 90});
+    assert.equal(p.name, 'Chicken Breast (Boneless, Skinless)');
+    assert.equal(app.aggregate(p).length, 1);
+});
+
+test('malformed saved records are skipped and old valid plans still work', () => {
+    const original = plan();
+    delete original.inputs;
+    assert.ok(app.validPlan(original));
+    assert.equal(app.validPlan(null), false);
+    assert.equal(app.validPlan({...original, actual: {potatoes: 'invalid'}}), false);
+    assert.equal(app.validPlan({...original, meals: -1}), false);
+    assert.equal(app.validPlan({...original, items: [null]}), false);
+});
+
+test('restoring a plan preserves pounds, quantities and selected ingredients', () => {
+    const fields = {};
+    app.document.getElementById = id => fields[id] ??= {replaceChildren() {}};
+    fields["veg-broccoli"] = {focus() {}};
+    const p = plan({mode: 'owned', ownedUnit: 'lb', owned: 2 * 453.59237,
+        vegetable: 'broccoli', vegGrams: 123});
+    app.restoreForm(p);
+    close(fields.owned.value, 2);
+    assert.equal(fields.ownedUnit.value, 'lb');
+    assert.equal(p.items.find(i => i.key === 'broccoli').raw, 123);
+    assert.equal(fields.meals.disabled, true);
+});
+
+test('a failed save leaves the saved list unchanged', () => {
+    const fields = {};
+    app.document.getElementById = id => fields[id] ??= {querySelectorAll: () => []};
+    app.structuredClone = structuredClone;
+    app.alert = () => {};
+    app.localStorage = {setItem() {throw Error('Full');}};
+    app.example = plan();
+    vm.runInNewContext('current = example; renderPlan()', app);
+    fields.savePlan.onclick();
+    assert.equal(vm.runInNewContext('saved.length', app), 0);
+    app.localStorage.setItem = () => {};
+    fields.savePlan.onclick();
+    assert.equal(vm.runInNewContext('saved.length', app), 1);
+    assert.equal(fields.savePlan.textContent, 'Saved');
+});
+
+test('small positive amounts never display as zero pounds', () => {
+    assert.equal(app.weight(1), '1 g');
+    assert.equal(app.weight(0.1), 'Under 1 g');
+});
+
+// Independent snapshot from USDA SR Legacy, April 2018, food_nutrient.csv.
+// FDC ID, kcal (1008), protein (1003), carbohydrate (1005), fat (1004) per 100 g.
+const usda = {
+    chickenBreast: [171077, 120.0, 22.5, 0.0, 2.62],
+    groundBeef: [173110, 152.0, 20.85, 0.0, 7.0],
+    salmon: [175167, 208.0, 20.42, 0.0, 13.42],
+    turkey: [172850, 150.0, 18.73, 0.0, 8.34],
+    pork: [168249, 109.0, 20.95, 0.0, 2.17],
+    tofu: [172475, 144.0, 17.27, 2.78, 8.72],
+    potatoes: [170027, 79.0, 2.14, 18.07, 0.08],
+    whiteRice: [168877, 365.0, 7.13, 79.95, 0.66],
+    pasta: [169736, 371.0, 13.04, 74.67, 1.51],
+    sweetPotato: [168482, 86.0, 1.57, 20.12, 0.05],
+    brownRice: [169703, 367.0, 7.54, 76.25, 3.2],
+    quinoa: [168874, 368.0, 14.12, 64.16, 6.07],
+    broccoli: [170379, 34.0, 2.82, 6.64, 0.37],
+    carrots: [170393, 41.0, 0.93, 9.58, 0.24],
+    greenBeans: [169961, 31.0, 1.83, 6.97, 0.22],
+    peppers: [170108, 26.0, 0.99, 6.03, 0.3],
+    zucchini: [169291, 17.0, 1.21, 3.11, 0.32],
+    spinach: [168462, 23.0, 2.86, 3.63, 0.39],
+    oliveOil: [171413, 884.0, 0.0, 0.0, 100.0],
+    avocadoOil: [173573, 884.0, 0.0, 0.0, 100.0],
+    butter: [173410, 717.0, 0.85, 0.06, 81.11],
+};
+
+test('all 21 foods match USDA records, input states and source IDs', () => {
+    const catalog = Object.assign({}, ...Object.values(foods));
+    const dry = ['whiteRice', 'brownRice', 'pasta', 'quinoa'];
+    for (const [key, expected] of Object.entries(usda)) {
+        const food = catalog[key];
+        const source = food.nutritionSource;
+        assert.equal(source.perGrams, 100);
+        assert.equal(source.url, `https://fdc.nal.usda.gov/food-details/${expected[0]}/nutrients`);
+        assert.deepEqual([source.fdcId, food.calories, food.protein, food.carbs, food.fat], expected, key);
+        const basis = dry.includes(key) ? 'dry' : foods.fats[key] ? 'as sold' : 'raw edible portion';
+        assert.equal(food.weightBasis, basis, key);
+        assert.ok(food.yieldEstimate.basis);
+    }
+});
+
+test('derived yields use cooked cups or trimmed edible weights', () => {
+    const {carbs, vegetables} = foods;
+    const rounded = value => Math.round(value * 100) / 100;
+    close(carbs.whiteRice.cookingYield, rounded(7.5 * 158 / 453.59237));
+    close(carbs.brownRice.cookingYield, rounded(6.5 * 202 / 453.59237));
+    close(carbs.sweetPotato.cookingYield, rounded(0.61 / 0.80));
+    close(vegetables.carrots.cookingYield, rounded(0.76 / 0.83));
+    close(vegetables.peppers.cookingYield, rounded(0.73 / 0.80));
+    close(vegetables.zucchini.cookingYield, rounded(0.86 / 0.95));
+});
+
+test('correct raw shopping weights with vegetables and oil', () => {
+    // 200 g chicken, 100 g rice, 100 g carrots, 25 g oil.
+    const p = plan({carbs: 'whiteRice', vegetable: 'carrots', vegGrams: 100,
+        fat: 'oliveOil', fatGrams: 25, calories: 867, proteinGoal: 53.06});
+    close(p.totals.carbs, 89.53);
+    close(p.totals.fat, 31.14);
+    const list = app.aggregate(p);
+    [1000, 500, 500, 125].forEach((grams, i) => close(list[i].grams, grams));
+    [144, 261, 92, 25].forEach((grams, i) => close(p.items[i].cooked, grams));
+});
+
+const label = {key: 'custom_123', name: 'Garden tofu', category: 'proteins',
+    serving: 80, calories: 120, protein: 12, carbs: 4, fat: 6, yieldPercent: 85};
+
+test('labels convert per serving to 100 g without changing USDA records', () => {
+    const food = app.fromLabel(label);
+    close(food.calories, 150);
+    close(food.protein, 15);
+    close(food.carbs, 5);
+    close(food.fat, 7.5);
+    close(food.cookingYield, 0.85);
+    assert.equal(food.custom, true);
+    for (const invalid of [{key:'tofu'}, {serving:0}, {category:'other'}, {fat:-1},
+        {protein:500}, {calories:Infinity}, {name:'  '}, {yieldPercent:0}]) {
+        assert.equal(app.validLabel({...label,...invalid}), false);
+    }
+});
+
+test('optional protein uses half the remaining calories per main food', () => {
+    const input = {proteinGoal:null, vegetables:[{key:'carrots',grams:100},
+        {key:'broccoli',grams:50}], fat:'oliveOil', fatGrams:10};
+    const p = plan(input);
+    const expected = (800 - 41 - 17 - 88.4) / 2;
+    for (const item of p.items.slice(0,2)) close(app.breakdown(item).calories, expected);
+    close(p.totals.calories, 800);
+    assert.equal(p.items.length, 5);
+    close(app.aggregate(p)[3].grams, 250);
+    const explicit = plan({...input, proteinGoal:60});
+    close(explicit.totals.protein,60);
+    for (const key of ['calories','protein','carbs','fat']) {
+        close(p.items.reduce((total,i) => total + app.breakdown(i)[key],0),p.totals[key]);
+    }
+    assert.match(app.ingredientDetails(p.items[0]), /USDA/);
+    for (const row of [{key:'carrots',grams:0},{key:'unknown',grams:2},
+        {key:'broccoli',grams:5},{key:'spinach',grams:Infinity}]) {
+        assert.throws(()=>plan({vegetables:[...input.vegetables,row]}));
+    }
+    assert.throws(()=>plan({...input,calories:100}));
+});
+
+test('shopping merges batches by ingredient key and charges only purchases', () => {
+    const input = {carbs:'whiteRice', calories:605, proteinGoal:52.13};
+    const a = plan({...input, meals:2});
+    const b = plan({...input, mode:'owned', owned:609});
+    const summary = app.shoppingSummary([a,b], {chickenBreast:5, whiteRice:2});
+    assert.equal(summary.meals,5);
+    assert.equal(summary.items.length,2);
+    close(summary.items[0].needed,400);
+    close(summary.items[0].owned,600);
+    close(summary.items[1].needed,500);
+    close(summary.cost,3000/453.59237);
+    const partial = app.shoppingSummary([a,b], {chickenBreast:0});
+    assert.equal(partial.missing,1);
+    assert.equal(partial.priced,1);
+    assert.match(partial.total,/subtotal/);
+    const text = app.shoppingText(summary,{whiteRice:true});
+    assert.match(text,/\[x\] Long-Grain/);
+    assert.ok(text.includes(summary.total));
+});
+
+test('export uses native share or clipboard and can fall back to manual selection', async () => {
+    let output;
+    const api = {share:async data=>output=data.text,clipboard:{writeText:async t=>output=t}};
+    assert.equal(await app.exportList('a',true,api),'Shared');
+    assert.equal(output,'a');
+    assert.equal(await app.exportList('b',false,api),'Copied');
+    assert.equal(output,'b');
+    assert.equal(await app.exportList('c',true,{}),'manual');
+    assert.equal(await app.exportList('d',false,{clipboard:{writeText:async()=>{throw Error()}}}),'manual');
+    assert.equal(await app.exportList('e',true,{share:async()=>{throw {name:'AbortError'}}}),'Sharing canceled');
+});
+
+test('search matches multiple words across name, key and category', () => {
+    assert.equal(app.searchFoods(' RICE  brown ')[0].key, 'brownRice');
+    assert.equal(app.searchFoods('vegetables snap')[0].key, 'greenBeans');
+    assert.equal(app.searchFoods('zzzzzz').length,0);
+});
+
+test('renaming saves trimmed names, keeps IDs and rejects empty names', () => {
+    app.example = plan();
+    vm.runInNewContext('saved = [example]; current = null', app);
+    app.localStorage = {setItem(){}};
+    assert.equal(app.renamePlan(app.example.id,'  '),false);
+    assert.equal(app.renamePlan(app.example.id,'  Lunch  '),true);
+    assert.equal(vm.runInNewContext('saved[0].name', app),'Lunch');
+    assert.equal(vm.runInNewContext('saved[0].id', app),app.example.id);
+});
