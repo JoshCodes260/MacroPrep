@@ -39,14 +39,14 @@ body.light {
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 [hidden], :is(#message,#labelError,#labelStatus,#exportStatus):empty { display: none !important; }
 /* Only page content scrolls. The safe area and tab bar keep their own space. */
-html { overflow: hidden; }
+html, body { overflow: hidden; overscroll-behavior-x: none; }
 body {
     position: fixed;
     inset: 0;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
     padding-top: var(--safe-top);
-    overflow: hidden;
     margin: 0;
     background: var(--bg);
     color: var(--text);
@@ -55,13 +55,22 @@ body {
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
 }
-#pageScroll {
+/* Setting only overflow-y computes overflow-x to auto. Keep horizontal
+   gestures out of these vertical panes while preserving pinch zoom. */
+#pageScroll, #matches, #advancedMatches {
     min-width: 0;
+    overflow-x: hidden;
     overflow-y: auto;
+    overscroll-behavior-x: none;
+    touch-action: pan-y pinch-zoom;
+}
+#pageScroll {
+    min-height: 0;
     overscroll-behavior-y: contain;
-    scroll-padding-block: 16px;
+    scroll-padding-block: 20px;
 }
 header, main {
+    width: 100%;
     max-width: 640px;
     margin-inline: auto;
     padding-left: max(18px, env(safe-area-inset-left));
@@ -97,6 +106,7 @@ button, input, select, textarea { color: inherit; font: inherit; margin: 0; min-
 button, input, select, summary { touch-action: manipulation; }
 button, summary, select, .check { cursor: pointer; }
 button {
+    max-width: 100%; overflow-wrap: anywhere;
     display: flex; justify-content: center; align-items: center; gap: 7px;
     background: var(--action); color: var(--on-action);
     border: none; border-radius: 13px;
@@ -147,7 +157,7 @@ h2:focus, #results:focus { outline: none; }
 
 /* Planner */
 .segments { display: flex; background: var(--surface); padding: 4px; border-radius: 15px; }
-.segments label { position: relative; flex: 1; cursor: pointer; }
+.segments label { min-width: 0; position: relative; flex: 1; cursor: pointer; }
 .segments input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; }
 .segments span {
     display: grid; place-items: center; text-align: center; height: 100%; min-height: 44px;
@@ -176,7 +186,7 @@ h2:focus, #results:focus { outline: none; }
 .search { position: relative; }
 .search svg { position: absolute; left: 14px; top: 13px; color: var(--quiet); }
 .search input[type=search] { margin: 0 0 10px; padding-left: 43px; background: var(--surface); }
-#matches:not(:empty) { max-height: 216px; overflow: auto; margin: 0 0 12px; border-radius: 12px; }
+#matches:not(:empty) { max-height: 216px; margin: 0 0 12px; border-radius: 12px; }
 #matches button { width: 100%; text-align: left; align-items: start; flex-direction: column; gap: 2px; background: var(--surface); }
 #matches small { text-transform: capitalize; font-weight: 500; }
 .choices { padding: 0 14px; }
@@ -285,11 +295,10 @@ nav .active svg { stroke-width: 2.1; fill: color-mix(in srgb,var(--green) 15%,tr
     .macro-card small { display: inline; }
     .goals svg { display: none; }
     .choice { gap: 0 8px; }
-    .fields { grid-template-columns: 1fr; }
+    .fields { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Keep the active field clear of the keyboard and tab bar. */
-#pageScroll { min-height: 0; scroll-padding-block: 20px; }
 input, select, textarea { scroll-margin-block: 10px; }
 @media (pointer: coarse) {
     input, select, textarea { font-size: max(16px, 1rem); }
@@ -297,7 +306,7 @@ input, select, textarea { scroll-margin-block: 10px; }
 .match { display:grid; grid-template-columns:minmax(0,1fr) 46px; gap:4px; }
 #matches [data-star] { justify-content:center; align-items:center; font-size:1.5rem; color:var(--green); }
 #matches small { text-transform:none; color:var(--quiet); }
-#advancedMatches { max-height:200px; overflow:auto; }
+#advancedMatches { max-height:200px; }
 #advancedError, [role=alert] { color:var(--red); }
 .fields > *, .fields select { min-width:0; }
 #prep progress { width:100%; accent-color:var(--green); }
@@ -308,7 +317,7 @@ input, select, textarea { scroll-margin-block: 10px; }
     button:active { transform:scale(.985); }
 }
 @media (max-width:23rem) {
-    .fields, .goals { grid-template-columns:1fr; }
+    .fields { grid-template-columns:minmax(0, 1fr); }
     .row { flex-wrap:wrap; }
     .row strong { max-width:100%; }
 }
@@ -316,4 +325,3 @@ input, select, textarea { scroll-margin-block: 10px; }
 input[type=file] { max-width:100%; height:auto; }
 #advancedRows summary { overflow-wrap:anywhere; }
 #advancedRows details { padding-block:4px; }
-#pageScroll { min-width:0; }

@@ -42,8 +42,22 @@ async function run(html, width, theme) {
         const area = get("#pageScroll");
         const rect = area.getBoundingClientRect();
         const nav = get("nav").getBoundingClientRect();
+        const view=frame.contentWindow;
+        for (const scroller of [area,get("#matches"),get("#advancedMatches")]) {
+            const css=view.getComputedStyle(scroller);
+            check(css.overflowX==="hidden" && css.overflowY==="auto",scroller.id+" must scroll vertically only");
+            check(css.touchAction.includes("pan-y") && css.touchAction.includes("pinch-zoom"),scroller.id+" gesture axes");
+            check(scroller.scrollLeft===0 && scroller.scrollWidth<=scroller.clientWidth,scroller.id+" shifted or too wide");
+        }
+        check(view.scrollX===0 && rect.left===0 && rect.right===width,name+" page alignment");
+        const main=get("main").getBoundingClientRect();
+        check(Math.abs(main.left+main.right-area.clientWidth)<1,name+" off center");
         check(rect.top >= 59 && rect.bottom <= nav.top + 0.5, name + " unsafe scroll bounds");
-        check(get("nav button").getBoundingClientRect().bottom <= 680 - 34, name + " home indicator");
+        check(get("nav button").getBoundingClientRect().bottom <= frame.clientHeight - 34, name + " home indicator");
+        for (const el of all("#pageScroll button, #pageScroll select, #pageScroll input, #pageScroll .panel, nav button")) {
+            const box=el.getBoundingClientRect();
+            check(!box.width || (box.left>=-0.5 && box.right<=width+0.5),name+" outside "+(el.id||el.className)+" "+box.right);
+        }
         check(area.scrollWidth <= area.clientWidth, name + " content overflow");
         check(frame.contentDocument.documentElement.scrollWidth <= width, name + " overflow at " + width);
     }
@@ -60,6 +74,7 @@ async function run(html, width, theme) {
     }
     check(all("nav button").length === 4, "Tab count");
     check(!get("#tutorial").hidden,"New-user onboarding");
+    fits("onboarding");
     get("#begin").click();
     check(get("#tutorial").hidden && memory.get("macroprep.tutorial")==="true","Tutorial dismissed");
     page("shopping");
@@ -354,6 +369,33 @@ async function run(html, width, theme) {
     check(snapshot().id===last && savedCount()===1,"Partial corruption isolated");
     page("shopping");
     check(!/NaN|Infinity/.test(get("#groceryList").textContent),"Invalid edit ignored");
+    // Exercise a valid, unbroken 80-character ingredient name.
+    page("settings");
+    get("#newLabel").click();
+    for (const [key,value] of Object.entries(label)) get('[name="'+key+'"]').value=value;
+    get("#labelName").value="Wide"+"W".repeat(76);
+    get("#labelForm").requestSubmit();
+    fits("long label");
+    page("planner");
+    for (const id of ["ingredientSearch","advancedSearch"]) {
+        if (id==="advancedSearch") get("#advanced").open=true;
+        const field=get("#"+id);
+        field.focus();
+        field.value="WideWWW";
+        field.dispatchEvent(new Event("input"));
+        const list=get(id==="ingredientSearch"?"#matches":"#advancedMatches");
+        check(list.querySelector("button"),id+" long result");
+        check(list.scrollWidth<=list.clientWidth,id+" list overflow "+list.scrollWidth+"/"+list.clientWidth);
+        frame.height=400;
+        fits(id+" resized");
+        const area=get("#pageScroll");
+        area.scrollLeft=40;
+        area.scrollTop=30;
+        check(area.scrollTop>0 && area.scrollLeft===0,"Vertical scrolling with keyboard");
+        field.blur();
+        frame.height=680;
+        fits(id+" dismissed");
+    }
     frame.remove();
 }
 
